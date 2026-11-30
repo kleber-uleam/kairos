@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from . import services
+from .models import Horario
 from .services import DatosSesion
 
 
@@ -11,8 +12,8 @@ class HorarioBuilder:
     def __init__(self):
         self._periodo = None
         self._nombre = None
+        self._modalidad = Horario.Modalidad.PRESENCIAL
         self._sesiones = []
-        self._reglas = None  # None = usar las reglas por defecto
         self._publicar = False
 
     def con_periodo(self, periodo):
@@ -23,8 +24,8 @@ class HorarioBuilder:
         self._nombre = nombre
         return self
 
-    def con_reglas(self, reglas):
-        self._reglas = reglas
+    def con_modalidad(self, modalidad):
+        self._modalidad = modalidad
         return self
 
     def agregar_sesion(self, *, materia, profesor, grupo, aula,
@@ -47,10 +48,12 @@ class HorarioBuilder:
             raise ValidationError("El horario necesita periodo y nombre.")
 
         horario = services.crear_horario(
-            periodo=self._periodo, nombre=self._nombre
+            periodo=self._periodo,
+            nombre=self._nombre,
+            modalidad=self._modalidad,
         )
         for datos in self._sesiones:
-            services.agregar_sesion(horario, datos, self._reglas)
+            services.agregar_sesion(horario, datos)  # reglas según modalidad
         if self._publicar:
             services.publicar_horario(horario)
         return horario
