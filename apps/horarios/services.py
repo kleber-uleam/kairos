@@ -4,8 +4,9 @@ from datetime import time
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from .fabricas import obtener_fabrica
 from .models import Horario, SesionClase
-from .reglas import REGLAS_POR_DEFECTO, HorarioEditable
+from .reglas import HorarioEditable
 
 
 @dataclass(frozen=True)
@@ -25,8 +26,10 @@ def crear_horario(*, periodo, nombre) -> Horario:
 
 
 def validar_asignacion(horario, datos, reglas=None):
-    """Aplica todas las reglas. Equivale a validarAsignacion de la tabla."""
-    for regla in reglas or REGLAS_POR_DEFECTO:
+    """Aplica las reglas de la modalidad del horario (Abstract Factory)."""
+    if reglas is None:
+        reglas = obtener_fabrica(horario.modalidad).crear_reglas()
+    for regla in reglas:
         regla.validar(horario, datos)
 
 
