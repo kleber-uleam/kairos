@@ -4,8 +4,9 @@ from datetime import time
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from .fabricas import obtener_fabrica
 from .models import Horario, SesionClase
-from .reglas import REGLAS_POR_DEFECTO, HorarioEditable
+from .reglas import HorarioEditable
 
 
 @dataclass(frozen=True)
@@ -19,14 +20,20 @@ class DatosSesion:
     hora_fin: time
 
 
-def crear_horario(*, periodo, nombre) -> Horario:
-    """Crear horario por periodo."""
-    return Horario.objects.create(periodo=periodo, nombre=nombre)
+def crear_horario(
+    *, periodo, nombre, modalidad=Horario.Modalidad.PRESENCIAL
+) -> Horario:
+    """Crear horario por periodo y modalidad."""
+    return Horario.objects.create(
+        periodo=periodo, nombre=nombre, modalidad=modalidad
+    )
 
 
 def validar_asignacion(horario, datos, reglas=None):
-    """Aplica todas las reglas. Equivale a validarAsignacion de la tabla."""
-    for regla in reglas or REGLAS_POR_DEFECTO:
+    """Aplica las reglas de la modalidad del horario (Abstract Factory)."""
+    if reglas is None:
+        reglas = obtener_fabrica(horario.modalidad).crear_reglas()
+    for regla in reglas:
         regla.validar(horario, datos)
 
 
@@ -58,3 +65,27 @@ def publicar_horario(horario) -> Horario:
     horario.estado = Horario.Estado.PUBLICADO
     horario.save(update_fields=["estado"])
     return horario
+
+
+def crear_horario_completo(
+    *, periodo, nombre, sesiones, modalidad=Horario.Modalidad.PRESENCIAL,
+    publicar=False,
+) -> Horario:
+    """Crea un horario con todas sus sesiones usando el Builder."""
+    from .builders import HorarioBuilder  # import local: evita ciclo
+
+    builder = (
+        HorarioBuilder()
+        .con_periodo(periodo)
+        .con_nombre(nombre)
+        .con_modalidad(modalidad)
+    )
+    for datos in sesiones:
+        builder.agregar_sesion(
+            materia=datos.materia, profesor=datos.profesor,
+            grupo=datos.grupo, aula=datos.aula, dia=datos.dia,
+            hora_inicio=datos.hora_inicio, hora_fin=datos.hora_fin,
+        )
+    if publicar:
+        builder.publicado()
+    return builder.construir()

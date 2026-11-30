@@ -2,25 +2,7 @@ from abc import ABC, abstractmethod
 
 from django.core.exceptions import ValidationError
 
-from .reglas import ReglaAsignacion, HorarioEditable, HorasCoherentes
-
-
-# --- Productos: reglas propias de cada modalidad ---
-
-class AulaObligatoria(ReglaAsignacion):
-    def validar(self, horario, datos):
-        if not datos.aula or not datos.aula.strip():
-            raise ValidationError("Una sesión presencial necesita aula.")
-
-
-class EnlaceObligatorio(ReglaAsignacion):
-    """En modalidad virtual, el campo aula guarda el enlace de la reunión."""
-
-    def validar(self, horario, datos):
-        if not datos.aula or not datos.aula.startswith("http"):
-            raise ValidationError(
-                "Una sesión virtual necesita un enlace que empiece con http."
-            )
+from .reglas import REGLAS_POR_DEFECTO, AulaObligatoria, EnlaceObligatorio
 
 
 # --- Productos: descripción de la sesión ---
@@ -59,7 +41,7 @@ class FabricaModalidad(ABC):
 
 class FabricaPresencial(FabricaModalidad):
     def crear_reglas(self):
-        return [HorarioEditable(), HorasCoherentes(), AulaObligatoria()]
+        return [*REGLAS_POR_DEFECTO, AulaObligatoria()]
 
     def crear_descriptor(self):
         return DescriptorPresencial()
@@ -67,7 +49,7 @@ class FabricaPresencial(FabricaModalidad):
 
 class FabricaVirtual(FabricaModalidad):
     def crear_reglas(self):
-        return [HorarioEditable(), HorasCoherentes(), EnlaceObligatorio()]
+        return [*REGLAS_POR_DEFECTO, EnlaceObligatorio()]
 
     def crear_descriptor(self):
         return DescriptorVirtual()

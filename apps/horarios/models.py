@@ -7,10 +7,19 @@ class Horario(models.Model):
         BORRADOR = "borrador", "Borrador"
         PUBLICADO = "publicado", "Publicado"
 
-    periodo = models.CharField(max_length=20)  
+    class Modalidad(models.TextChoices):
+        PRESENCIAL = "presencial", "Presencial"
+        VIRTUAL = "virtual", "Virtual"
+
+    periodo = models.CharField(max_length=20)
     nombre = models.CharField(max_length=100)
     estado = models.CharField(
         max_length=10, choices=Estado.choices, default=Estado.BORRADOR
+    )
+    modalidad = models.CharField(
+        max_length=10,
+        choices=Modalidad.choices,
+        default=Modalidad.PRESENCIAL,
     )
     creado_en = models.DateTimeField(auto_now_add=True)
 
@@ -37,7 +46,7 @@ class SesionClase(models.Model):
         related_name="sesiones_dictadas",
     )
     grupo = models.CharField(max_length=20)
-    aula = models.CharField(max_length=20)
+    aula = models.CharField(max_length=200)
     dia = models.PositiveSmallIntegerField(choices=Dia.choices)
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
