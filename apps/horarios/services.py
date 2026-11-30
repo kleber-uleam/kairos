@@ -24,4 +24,68 @@ def crear_horario(
     *, periodo, nombre, modalidad=Horario.Modalidad.PRESENCIAL
 ) -> Horario:
     """Crear horario por periodo y modalidad."""
-    return
+    return Horario.objects.create(
+        periodo=periodo, nombre=nombre, modalidad=modalidad
+    )
+
+
+def validar_asignacion(horario, datos, reglas=None):
+    """Aplica las reglas de la modalidad del horario (Abstract Factory)."""
+    if reglas is None:
+        reglas = obtener_fabrica(horario.modalidad).crear_reglas()
+    for regla in reglas:
+        regla.validar(horario, datos)
+
+
+@transaction.atomic
+def agregar_sesion(horario, datos, reglas=None) -> SesionClase:
+    validar_asignacion(horario, datos, reglas)
+    return SesionClase.objects.create(
+        horario=horario,
+        materia=datos.materia,
+        profesor=datos.profesor,
+        grupo=datos.grupo,
+        aula=datos.aula,
+        dia=datos.dia,
+        hora_inicio=datos.hora_inicio,
+        hora_fin=datos.hora_fin,
+    )
+
+
+def quitar_sesion(sesion):
+    HorarioEditable().validar(sesion.horario, None)
+    sesion.delete()
+
+
+def publicar_horario(horario) -> Horario:
+    if horario.estado == Horario.Estado.PUBLICADO:
+        raise ValidationError("El horario ya está publicado.")
+    if not horario.sesiones.exists():
+        raise ValidationError("No se puede publicar un horario sin sesiones.")
+    horario.estado = Horario.Estado.PUBLICADO
+    horario.save(update_fields=["estado"])
+    return horario
+
+
+def crear_horario_completo(
+    *, periodo, nombre, sesiones, modalidad=Horario.Modalidad.PRESENCIAL,
+    publicar=False,
+) -> Horario:
+    """Crea un horario con todas sus sesiones usando el Builder."""
+    from .builders import HorarioBuilder  # import local: evita ciclo
+
+    builder = (
+        HorarioBuilder()
+        .con_periodo(periodo)
+        .con_nombre(nombre)
+        .con_modalidad(modalidad)
+    )
+    for datos in sesiones:
+        builder.agregar_sesion(
+            materia=datos.materia, profesor=datos.profesor,
+            grupo=datos.grupo, aula=datos.aula, dia=datos.dia,
+            hora_inicio=datos.hora_inicio, hora_fin=datos.hora_fin,
+        )
+    if publicar:
+        builder.publicado()
+    return builder.construir()
