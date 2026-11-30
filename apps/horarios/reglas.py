@@ -27,5 +27,21 @@ class HorasCoherentes(ReglaAsignacion):
             )
 
 
+class AulaObligatoria(ReglaAsignacion):
+    def validar(self, horario, datos):
+        if not datos.aula or not datos.aula.strip():
+            raise ValidationError("Una sesión presencial necesita aula.")
+
+
+class EnlaceObligatorio(ReglaAsignacion):
+    """En modalidad virtual, el campo aula guarda el enlace de la reunión."""
+
+    def validar(self, horario, datos):
+        if not datos.aula or not datos.aula.startswith("http"):
+            raise ValidationError(
+                "Una sesión virtual necesita un enlace que empiece con http."
+            )
+
+
 # Lista de reglas que se aplican por defecto
 REGLAS_POR_DEFECTO = [HorarioEditable(), HorasCoherentes()]
