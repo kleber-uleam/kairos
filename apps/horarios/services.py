@@ -20,9 +20,13 @@ class DatosSesion:
     hora_fin: time
 
 
-def crear_horario(*, periodo, nombre) -> Horario:
-    """Crear horario por periodo."""
-    return Horario.objects.create(periodo=periodo, nombre=nombre)
+def crear_horario(
+    *, periodo, nombre, modalidad=Horario.Modalidad.PRESENCIAL
+) -> Horario:
+    """Crear horario por periodo y modalidad."""
+    return Horario.objects.create(
+        periodo=periodo, nombre=nombre, modalidad=modalidad
+    )
 
 
 def validar_asignacion(horario, datos, reglas=None):

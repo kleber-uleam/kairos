@@ -6,7 +6,7 @@ from .models import Horario, SesionClase
 class HorarioForm(forms.ModelForm):
     class Meta:
         model = Horario
-        fields = ["periodo", "nombre"]
+        fields = ["periodo", "nombre", "modalidad"]
 
 
 class SesionClaseForm(forms.ModelForm):
