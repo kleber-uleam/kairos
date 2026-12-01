@@ -89,3 +89,20 @@ def crear_horario_completo(
     if publicar:
         builder.publicado()
     return builder.construir()
+
+
+@transaction.atomic
+def clonar_horario(horario, *, periodo, nombre) -> Horario:
+    """Patrón Prototype: copia un horario y sus sesiones como borrador."""
+    if Horario.objects.filter(periodo=periodo, nombre=nombre).exists():
+        raise ValidationError("Ya existe un horario con ese periodo y nombre.")
+
+    copia = Horario.objects.create(
+        periodo=periodo, nombre=nombre, modalidad=horario.modalidad
+    )
+    for sesion in horario.sesiones.all():
+        sesion.pk = None            # al quitar la clave, Django crea un registro nuevo
+        sesion._state.adding = True
+        sesion.horario = copia
+        sesion.save()
+    return copia
