@@ -1,4 +1,5 @@
 from . import selectors, services
+from .adaptadores import AdaptadorCSV
 
 
 class HorarioFacade:
@@ -24,6 +25,14 @@ class HorarioFacade:
 
     def clonar(self, horario, *, periodo, nombre):
         return services.clonar_horario(horario, periodo=periodo, nombre=nombre)
+
+    def importar_csv(self, *, periodo, nombre, contenido,
+                     modalidad="presencial"):
+        sesiones = AdaptadorCSV().adaptar(contenido)
+        return services.crear_horario_completo(
+            periodo=periodo, nombre=nombre,
+            sesiones=sesiones, modalidad=modalidad,
+        )
 
     # --- Lectura ---
     def consultar(self, tipo, valor):
