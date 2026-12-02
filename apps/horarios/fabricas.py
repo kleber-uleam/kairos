@@ -2,7 +2,12 @@ from abc import ABC, abstractmethod
 
 from django.core.exceptions import ValidationError
 
-from .reglas import REGLAS_POR_DEFECTO, AulaObligatoria, EnlaceObligatorio
+from .reglas import (
+    REGLAS_POR_DEFECTO,
+    AulaObligatoria,
+    EnlaceObligatorio,
+    ReglaRegistrada,
+)
 
 
 # --- Productos: descripción de la sesión ---
@@ -37,11 +42,15 @@ class FabricaModalidad(ABC):
         """Devuelve el descriptor de sesiones."""
 
 
+def _decoradas(reglas):
+    return [ReglaRegistrada(regla) for regla in reglas]
+
+
 # --- Fábricas concretas ---
 
 class FabricaPresencial(FabricaModalidad):
     def crear_reglas(self):
-        return [*REGLAS_POR_DEFECTO, AulaObligatoria()]
+        return _decoradas([*REGLAS_POR_DEFECTO, AulaObligatoria()])
 
     def crear_descriptor(self):
         return DescriptorPresencial()
@@ -49,7 +58,7 @@ class FabricaPresencial(FabricaModalidad):
 
 class FabricaVirtual(FabricaModalidad):
     def crear_reglas(self):
-        return [*REGLAS_POR_DEFECTO, EnlaceObligatorio()]
+        return _decoradas([*REGLAS_POR_DEFECTO, EnlaceObligatorio()])
 
     def crear_descriptor(self):
         return DescriptorVirtual()
