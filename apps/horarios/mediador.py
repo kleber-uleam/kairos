@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 
 from . import services
+from .observadores import eventos_horario
 
 
 class MediadorPublicacion:
@@ -9,6 +10,7 @@ class MediadorPublicacion:
     def publicar(self, horario):
         self._verificar(horario)
         services.publicar_horario(horario)
+        eventos_horario.notificar("horario_publicado", horario)
         return horario
 
     def _verificar(self, horario):
