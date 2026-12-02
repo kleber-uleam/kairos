@@ -1,5 +1,6 @@
 from . import selectors, services
 from .adaptadores import AdaptadorCSV
+from .mediador import MediadorPublicacion
 
 
 class HorarioFacade:
@@ -21,7 +22,7 @@ class HorarioFacade:
         return services.quitar_sesion(sesion)
 
     def publicar(self, horario):
-        return services.publicar_horario(horario)
+        return MediadorPublicacion().publicar(horario)
 
     def clonar(self, horario, *, periodo, nombre):
         return services.clonar_horario(horario, periodo=periodo, nombre=nombre)
