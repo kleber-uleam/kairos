@@ -33,8 +33,14 @@ def validar_asignacion(horario, datos, reglas=None):
     """Aplica las reglas de la modalidad del horario (Abstract Factory)."""
     if reglas is None:
         reglas = obtener_fabrica(horario.modalidad).crear_reglas()
+    errores = []
     for regla in reglas:
-        regla.validar(horario, datos)
+        try:
+            regla.validar(horario, datos)
+        except ValidationError as error:
+            errores.extend(error.messages)
+    if errores:
+        raise ValidationError(errores)
 
 
 @transaction.atomic
