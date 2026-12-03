@@ -137,3 +137,15 @@ class ProxyTest(BaseTest):
         proxy.actualizar("horario_publicado", h)  # invalida el cache
         proxy.por_grupo("A1")
         self.assertEqual(proxy.consultas_reales, 2)
+
+
+class ReporteTest(BaseTest):
+    def test_combina_reporte_y_formato(self):
+        h = services.crear_horario(periodo="2027-1", nombre="Rep")
+        services.agregar_sesion(h, self.datos())
+        texto = horarios.reporte(h, "resumen", "texto")
+        self.assertIn("Total | 2.0", texto)
+        csv_detalle = horarios.reporte(h, "detalle", "csv")
+        self.assertIn("Mate", csv_detalle)
+        with self.assertRaises(ValueError):
+            horarios.reporte(h, "otro", "texto")

@@ -1,4 +1,4 @@
-from . import composite, services
+from . import composite, reportes, services
 from .adaptadores import AdaptadorCSV
 from .mediador import MediadorPublicacion
 from .proxy import consultas
@@ -52,6 +52,9 @@ class HorarioFacade:
             "total": composite.horas_totales(horario),
             "por_dia": composite.horas_por_dia(horario),
         }
+
+    def reporte(self, horario, tipo="resumen", formato="texto"):
+        return reportes.generar_reporte(horario, tipo, formato)
 
 
 # Instancia lista para usar desde las vistas.
