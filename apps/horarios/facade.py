@@ -1,4 +1,4 @@
-from . import selectors, services
+from . import composite, selectors, services
 from .adaptadores import AdaptadorCSV
 from .mediador import MediadorPublicacion
 
@@ -45,6 +45,12 @@ class HorarioFacade:
         if tipo not in consultas:
             raise ValueError(f"Tipo de consulta no válido: {tipo}")
         return consultas[tipo](valor)
+
+    def resumen_horas(self, horario):
+        return {
+            "total": composite.horas_totales(horario),
+            "por_dia": composite.horas_por_dia(horario),
+        }
 
 
 # Instancia lista para usar desde las vistas.

@@ -4,11 +4,19 @@
 {% block contenido %}
 <h1>{{ horario.nombre }}</h1>
 <p>Periodo: {{ horario.periodo }} |
+   Modalidad: {{ horario.get_modalidad_display }} |
    Estado: <strong>{{ horario.get_estado_display }}</strong></p>
 
 {% if horario.estado == "borrador" %}
     <p><a href="{% url 'horarios:agregar_sesion' horario.pk %}">+ Agregar sesión</a></p>
 {% endif %}
+
+<p>Horas totales: <strong>{{ resumen.total }}</strong></p>
+<ul>
+    {% for dia, horas in resumen.por_dia.items %}
+    <li>{{ dia }}: {{ horas }} h</li>
+    {% endfor %}
+</ul>
 
 <table>
     <thead>
