@@ -10,6 +10,7 @@ from .facade import horarios
 from .fabricas import obtener_fabrica
 from .models import Horario
 from .observadores import ContadorEventos, eventos_horario
+from .proxy import ProxyConsultasCache
 from .services import DatosSesion
 
 
@@ -120,3 +121,19 @@ class MediadorObserverTest(BaseTest):
         services.agregar_sesion(h, self.datos())
         horarios.publicar(h)
         self.assertEqual(contador.conteo, {"horario_publicado": 1})
+
+
+class ProxyTest(BaseTest):
+    def test_cache_evita_consultas_repetidas_y_se_limpia(self):
+        proxy = ProxyConsultasCache()
+        h = services.crear_horario(periodo="2027-1", nombre="Cache")
+        services.agregar_sesion(h, self.datos())
+        services.publicar_horario(h)
+
+        self.assertEqual(len(proxy.por_grupo("A1")), 1)
+        self.assertEqual(len(proxy.por_grupo("A1")), 1)
+        self.assertEqual(proxy.consultas_reales, 1)  # la 2.ª salió del cache
+
+        proxy.actualizar("horario_publicado", h)  # invalida el cache
+        proxy.por_grupo("A1")
+        self.assertEqual(proxy.consultas_reales, 2)

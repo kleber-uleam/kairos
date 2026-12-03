@@ -1,6 +1,7 @@
-from . import composite, selectors, services
+from . import composite, services
 from .adaptadores import AdaptadorCSV
 from .mediador import MediadorPublicacion
+from .proxy import consultas
 
 
 class HorarioFacade:
@@ -35,16 +36,16 @@ class HorarioFacade:
             sesiones=sesiones, modalidad=modalidad,
         )
 
-    # --- Lectura ---
+    # --- Lectura (a través del proxy con caché) ---
     def consultar(self, tipo, valor):
-        consultas = {
-            "grupo": selectors.por_grupo,
-            "aula": selectors.por_aula,
-            "profesor": selectors.por_profesor,
+        consultas_validas = {
+            "grupo": consultas.por_grupo,
+            "aula": consultas.por_aula,
+            "profesor": consultas.por_profesor,
         }
-        if tipo not in consultas:
+        if tipo not in consultas_validas:
             raise ValueError(f"Tipo de consulta no válido: {tipo}")
-        return consultas[tipo](valor)
+        return consultas_validas[tipo](valor)
 
     def resumen_horas(self, horario):
         return {
