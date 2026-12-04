@@ -1,0 +1,10 @@
+<li class="conflicto-tarjeta">
+    <div class="conflicto-tarjeta__texto">
+        <p class="conflicto-tarjeta__tipo">
+            {{ fila.conflicto.get_tipo_display }} · Prioridad {{ fila.prioridad }}
+        </p>
+        <p class="conflicto-tarjeta__descripcion">{{ fila.conflicto.descripcion }}</p>
+        <p class="texto-muted margen-0">{{ fila.sugerencia }}</p>
+    </div>
+    <span class="chip chip--conflicto">{{ fila.conflicto.get_estado_display }}</span>
+</li>

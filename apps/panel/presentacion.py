@@ -1,10 +1,14 @@
 from datetime import datetime
 
+from django.db.models import Count
+
 from apps.conflictos.models import Conflicto
 from apps.conflictos.services import conflictos
 from apps.horarios.facade import horarios
+from apps.horarios.models import SesionClase
 from apps.horarios.selectors import por_estudiante
-from apps.recursos.selectors import grupos_de
+from apps.recursos.models import TipoAula
+from apps.recursos.selectors import aulas, grupos_de
 
 CREDITOS_MAX = 24
 
@@ -57,3 +61,48 @@ def resumen_estudiante(estudiante, periodo=None) -> dict:
         "espacios": len({sesion.aula for sesion in sesiones}),
         "grupos": len(grupos),
     }
+
+
+def _aulas_del_periodo(periodo=None):
+    sesiones = SesionClase.objects.all()
+    if periodo:
+        sesiones = sesiones.filter(horario__periodo=periodo)
+    return {aula.strip().casefold() for aula in sesiones.values_list("aula", flat=True)}
+
+
+def _usadas(usadas, catalogo) -> int:
+    codigos = {aula.codigo.strip().casefold() for aula in catalogo}
+    return len(usadas & codigos)
+
+
+def resumen_administrador(periodo=None) -> dict:
+    """Totales del periodo y uso del catálogo de aulas."""
+    sesiones = SesionClase.objects.all()
+    if periodo:
+        sesiones = sesiones.filter(horario__periodo=periodo)
+    pendientes = conflictos.consultar(periodo=periodo,
+                                      estado=Conflicto.Estado.PENDIENTE)
+    por_tipo = {fila["tipo"]: fila["total"]
+                for fila in pendientes.values("tipo").annotate(total=Count("pk"))}
+    usadas = _aulas_del_periodo(periodo)
+    teoricas = list(aulas(tipo=TipoAula.TEORICA, solo_activas=True))
+    laboratorios = list(aulas(tipo=TipoAula.LABORATORIO, solo_activas=True))
+    return {
+        "sesiones": sesiones.count(),
+        "conflictos_por_tipo": por_tipo,
+        "aulas_teoricas": _usadas(usadas, teoricas),
+        "aulas_teoricas_total": len(teoricas),
+        "laboratorios": _usadas(usadas, laboratorios),
+        "laboratorios_total": len(laboratorios),
+    }
+
+
+def conflictos_abiertos(periodo=None) -> list:
+    """Conflictos pendientes con su prioridad y sugerencia, máximo seis."""
+    pendientes = conflictos.consultar(periodo=periodo,
+                                      estado=Conflicto.Estado.PENDIENTE)
+    return [
+        {"conflicto": conflicto, "prioridad": "media",
+         "sugerencia": conflictos.sugerir(conflicto)}
+        for conflicto in pendientes[:6]
+    ]

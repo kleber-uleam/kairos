@@ -6,8 +6,11 @@ from django.urls import reverse
 
 from apps.horarios.models import Horario, SesionClase
 from apps.horarios.presentacion import matriz
-from apps.panel.presentacion import resumen_docente, resumen_estudiante
-from apps.recursos.models import GrupoEstudiante, Materia
+from apps.conflictos.models import Conflicto
+from apps.panel.presentacion import (resumen_administrador, resumen_docente,
+                                     resumen_estudiante)
+from apps.recursos.models import (AulaLaboratorio, AulaTeorica, GrupoEstudiante,
+                                  Materia)
 from apps.usuarios.models import Administrador, Docente, Estudiante
 
 
@@ -119,3 +122,42 @@ class PanelEstudianteTest(TestCase):
         respuesta = self.client.get(reverse("panel_estudiante"))
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, "Aún no tienes un grupo")
+
+
+class PanelAdministradorTest(TestCase):
+    def setUp(self):
+        self.admin = Administrador.objects.create_user(username="admin", password="x")
+        self.estudiante = Estudiante.objects.create_user(username="est")
+        for codigo in ("A-101", "A-201"):
+            AulaTeorica.objects.create(codigo=codigo, capacidad=40)
+        AulaLaboratorio.objects.create(codigo="L-302", capacidad=30,
+                                       numero_equipos=20)
+        self.horario = Horario.objects.create(periodo="2026-2", nombre="Horario 2026-2")
+        docente = Docente.objects.create_user(username="doc3")
+        self.sesion_1 = SesionClase.objects.create(
+            horario=self.horario, materia="Redes", profesor=docente, grupo="6A",
+            aula="A-101", dia=1, hora_inicio=time(7), hora_fin=time(9))
+        self.sesion_2 = SesionClase.objects.create(
+            horario=self.horario, materia="Redes", profesor=docente, grupo="6B",
+            aula="A-101", dia=1, hora_inicio=time(8), hora_fin=time(10))
+        SesionClase.objects.create(
+            horario=self.horario, materia="Redes", profesor=docente, grupo="6A",
+            aula="L-302", dia=2, hora_inicio=time(7), hora_fin=time(9))
+        Conflicto.objects.create(sesion_1=self.sesion_1, sesion_2=self.sesion_2,
+                                 tipo="aula", descripcion="Dos clases en A-101")
+
+    def test_resumen_cuenta_sesiones_del_periodo(self):
+        self.assertEqual(resumen_administrador("2026-2")["sesiones"], 3)
+
+    def test_resumen_separa_teoricas_de_laboratorios(self):
+        self.assertEqual(resumen_administrador()["aulas_teoricas_total"], 2)
+        self.assertEqual(resumen_administrador()["laboratorios_total"], 1)
+
+    def test_panel_lista_conflictos_pendientes(self):
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("panel_administrador"))
+        self.assertContains(respuesta, "Cruces detectados")
+
+    def test_panel_administrador_prohibe_a_estudiante(self):
+        self.client.force_login(self.estudiante)
+        self.assertEqual(self.client.get(reverse("panel_administrador")).status_code, 302)

@@ -1,0 +1,9 @@
+{% if conflictos %}
+<ul class="lista-conflictos">
+    {% for fila in conflictos %}
+        {% include "components/_tarjeta_conflicto.html" with fila=fila %}
+    {% endfor %}
+</ul>
+{% else %}
+{% include "components/_vacio.html" with texto="No hay conflictos pendientes en el periodo." %}
+{% endif %}
