@@ -13,6 +13,7 @@ class Usuario(AbstractUser):
     class Estado(models.TextChoices):
         PENDIENTE = "pendiente", "Pendiente"
         ACTIVA = "activa", "Activa"
+        SUSPENDIDA = "suspendida", "Suspendida"
         BLOQUEADA = "bloqueada", "Bloqueada"
 
     # Cada subclase fija su rol (None = no fuerza nada)

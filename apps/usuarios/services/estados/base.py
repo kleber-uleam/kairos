@@ -1,0 +1,23 @@
+from abc import ABC, abstractmethod
+
+
+class TransicionInvalida(Exception):
+    """El cambio de estado no está permitido."""
+
+
+class EstadoCuenta(ABC):
+    """State: cada estado decide qué se puede hacer y a dónde puede pasar."""
+
+    nombre: str = ""
+    puede_iniciar_sesion: bool = False
+    mensaje_rechazo: str = ""
+
+    @abstractmethod
+    def transiciones_permitidas(self) -> set[str]: ...
+
+    def cambiar_a(self, usuario, nuevo: str):
+        if nuevo not in self.transiciones_permitidas():
+            raise TransicionInvalida(
+                f"No se puede pasar de {self.nombre} a {nuevo}")
+        usuario.estado = nuevo
+        usuario.save(update_fields=["estado"])
