@@ -39,7 +39,10 @@
                 {% endif %}
             {% endwith %}
             <a href="{% url 'notificaciones:bandeja' %}" class="encabezado__enlace">Avisos</a>
-            <a href="{% url 'usuarios:logout' %}" class="encabezado__enlace">Salir</a>
+            <form class="encabezado__salir" method="post" action="{% url 'usuarios:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="encabezado__enlace">Salir</button>
+            </form>
             {% else %}
             <a href="{% url 'usuarios:login' %}" class="encabezado__enlace">Entrar</a>
             {% endif %}

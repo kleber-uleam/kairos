@@ -2,11 +2,15 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from datetime import time
 
 from apps.recursos.selectors import periodos
+from apps.notificaciones.eventos import publicar
+from apps.notificaciones.models import Notificacion
+from apps.notificaciones.patrones.observer import Evento
 from apps.usuarios.decoradores import rol_requerido
 from apps.usuarios.models import Estudiante
 
@@ -86,6 +90,12 @@ def publicar_horario_view(request, pk):
         messages.success(request, "Horario publicado.")
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
+    else:
+        _avisar(
+            {sesion.profesor for sesion in horario.sesiones.select_related("profesor")},
+            f"Horario {horario.periodo} publicado",
+            f"{horario.nombre} ya está disponible en tu panel docente.",
+        )
     return redirect("horarios:detalle", pk=pk)
 
 
@@ -141,6 +151,13 @@ def mover_sesion_view(request, pk):
             messages.error(request, str(error))
         else:
             messages.success(request, "Sesión movida correctamente.")
+            _avisar(
+                {sesion.profesor},
+                "Cambio en tu horario",
+                (f"{sesion.materia} ({sesion.grupo}) pasó a "
+                 f"{sesion.get_dia_display()} {sesion.hora_inicio:%H:%M}–"
+                 f"{sesion.hora_fin:%H:%M}, aula {sesion.aula}."),
+            )
             return redirect("horarios:detalle", pk=sesion.horario_id)
     return render(request, "horarios/mover_sesion.html", {
         "sesion": sesion,
@@ -150,6 +167,20 @@ def mover_sesion_view(request, pk):
 
 def _a_hora(valor, defecto):
     return time.fromisoformat(valor) if valor else defecto
+
+
+def _avisar(docentes, titulo, mensaje):
+    """Avisa a los docentes implicados por un cambio del horario."""
+    destinatarios = tuple(docente for docente in docentes if docente is not None)
+    if not destinatarios:
+        return
+    publicar(Evento(
+        tipo=Notificacion.Tipo.HORARIO,
+        titulo=titulo,
+        mensaje=mensaje,
+        url=reverse("panel_docente"),
+        destinatarios=destinatarios,
+    ))
 
 
 def _objetivo_consulta(tipo, valor):
