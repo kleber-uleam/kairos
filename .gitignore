@@ -6,7 +6,10 @@ __pycache__/
 
 # Base de datos local o archivos de desarollo
 db.sqlite3
-docs/
+
+# Documentación: las imágenes de referencia quedan fuera, los diseños y planes se versionan
+docs/*
+!docs/superpowers/
 
 # Archivos multimedia generados localmente
 media/
@@ -21,3 +24,6 @@ media/
 *.ini
 *.log
 *.err
+
+# Espacio de trabajo de ejecución de planes (scratch, no se versiona)
+.superpowers/

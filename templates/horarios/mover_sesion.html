@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Mover sesión · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <div>
+            <h1 class="margen-0">Mover sesión</h1>
+            <p class="texto-muted margen-0">
+                {{ sesion.materia }} · {{ sesion.grupo }} · {{ sesion.get_dia_display }}
+                {{ sesion.hora_inicio|time:"H:i" }}–{{ sesion.hora_fin|time:"H:i" }} · {{ sesion.aula }}
+            </p>
+        </div>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--fantasma boton--pequeno" href="{% url 'horarios:detalle' sesion.horario_id %}">Volver al horario</a>
+        </div>
+    </div>
+
+    <form method="post" class="tarjeta" data-enviando>
+        {% csrf_token %}
+        <div class="campo">
+            <label class="etiqueta" for="dia">Día</label>
+            <select id="dia" name="dia">
+                {% for valor, nombre in sesion.Dia.choices %}
+                <option value="{{ valor }}"{% if valor == sesion.dia %} selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="campo">
+            <label class="etiqueta" for="hora_inicio">Hora de inicio</label>
+            <input type="time" id="hora_inicio" name="hora_inicio" value="{{ sesion.hora_inicio|time:'H:i' }}">
+        </div>
+        <div class="campo">
+            <label class="etiqueta" for="hora_fin">Hora de fin</label>
+            <input type="time" id="hora_fin" name="hora_fin" value="{{ sesion.hora_fin|time:'H:i' }}">
+        </div>
+        <div class="campo">
+            <label class="etiqueta" for="aula">Aula</label>
+            <input type="text" id="aula" name="aula" value="{{ sesion.aula }}" list="aulas-libres" required>
+            <datalist id="aulas-libres">
+                {% for aula in alternativas %}
+                <option value="{{ aula.codigo }}">{{ aula.descripcion }}</option>
+                {% endfor %}
+            </datalist>
+            <span class="ayuda">El aula puede ser texto libre si aún no está en el catálogo.</span>
+        </div>
+        <div class="grupo-botones margen-arriba">
+            <button type="submit" class="boton boton--primario">Mover sesión</button>
+        </div>
+    </form>
+
+    <h2 class="margen-arriba">Aulas libres en esa franja</h2>
+    {% if alternativas %}
+    <ul class="lista-simple">
+        {% for aula in alternativas %}
+        <li>{{ aula.codigo }} · {{ aula.descripcion }} · {{ aula.capacidad }} puestos</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="texto-muted">No hay aulas del tipo requerido libres en esta franja.</p>
+    {% endif %}
+</section>
+{% endblock %}

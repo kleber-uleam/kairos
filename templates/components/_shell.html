@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block estilos_extra %}{% block estilos_panel %}{% endblock %}{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block campana %}{% endblock %}
+
+{% block contenido %}
+<div class="panel">
+    <aside class="panel__lateral" aria-label="Secciones del panel">
+        {% block lateral %}{% endblock %}
+    </aside>
+
+    <div class="panel__cuerpo">
+        <div class="panel__superior">
+            {% block superior %}{% endblock %}
+        </div>
+        <div class="panel__panel">
+            {% block panel %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

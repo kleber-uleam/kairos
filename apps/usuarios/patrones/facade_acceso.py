@@ -1,0 +1,42 @@
+from django.contrib.auth import login as django_login
+
+from apps.usuarios.models import Usuario
+
+from .adaptador_notificador import ConsolaNotificador, NotificadorBase
+from .autenticacion import obtener_autenticador
+from .fabrica_usuarios import obtener_factory
+
+
+class AccesoError(Exception):
+    """Fallo de registro o de inicio de sesión."""
+
+
+class AccesoFacade:
+    """Punto único de entrada para registrar usuarios e iniciar sesión."""
+
+    def __init__(self, notificador: NotificadorBase | None = None):
+        self._notificador = notificador or ConsolaNotificador()
+
+    def registrar_usuario(self, rol, username, password, email="", **extra):
+        if Usuario.objects.filter(username=username).exists():
+            raise AccesoError("El nombre de usuario ya existe")
+        if email and Usuario.objects.filter(email__iexact=email).exists():
+            raise AccesoError("El correo ya está registrado")
+        try:
+            fabrica = obtener_factory(rol)
+        except ValueError as e:
+            raise AccesoError(str(e))
+
+        cuenta = fabrica.crear_cuenta(username, password, email=email, **extra)
+        if email:
+            self._notificador.enviar(email, "Bienvenido a Kairós",
+                                     f"Hola {username}, tu cuenta fue creada.")
+        return cuenta
+
+    def iniciar_sesion(self, identificador, password, metodo="password", request=None):
+        usuario = obtener_autenticador(metodo).autenticar(identificador, password)
+        if usuario is None:
+            raise AccesoError("Credenciales inválidas")
+        if request is not None:
+            django_login(request, usuario)
+        return usuario

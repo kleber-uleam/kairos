@@ -1,3 +1,58 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-# Create your views here.
+from apps.horarios.models import Horario
+from apps.horarios.patrones.mediador_sesion import MediadorSesion
+from apps.usuarios.decoradores import rol_requerido
+
+from .models import Conflicto
+from .patrones.clasificacion import PrioridadPorTipo
+from .services import conflictos
+
+
+@rol_requerido("administrador")
+def lista_view(request):
+    tipo = request.GET.get("tipo") or None
+    estado = request.GET.get("estado") or Conflicto.Estado.PENDIENTE
+    clasificador = PrioridadPorTipo()
+    mediador = MediadorSesion()
+    pendientes = conflictos.consultar(tipo=tipo, estado=estado)
+    filas = [
+        {
+            "conflicto": conflicto,
+            "prioridad": clasificador.prioridad(conflicto),
+            "sugerencia": conflictos.sugerir(conflicto),
+            "alternativas": mediador.alternativas(conflicto.sesion_2),
+        }
+        for conflicto in clasificador.ordenar(pendientes)
+    ]
+    return render(request, "conflictos/lista.html", {
+        "filas": filas,
+        "tipo": tipo,
+        "estado": estado,
+        "tipos": Conflicto.Tipo.choices,
+        "estados": Conflicto.Estado.choices,
+    })
+
+
+@rol_requerido("administrador")
+@require_POST
+def resolver_view(request, pk):
+    conflicto = get_object_or_404(Conflicto, pk=pk)
+    try:
+        conflictos.resolver(conflicto)
+        messages.success(request, "Conflicto resuelto.")
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    return redirect("conflictos:lista")
+
+
+@rol_requerido("administrador")
+@require_POST
+def revisar_view(request, pk):
+    horario = get_object_or_404(Horario, pk=pk)
+    encontrados = conflictos.revisar(horario)
+    messages.success(request, f"Revisión completa: {len(encontrados)} conflicto(s).")
+    return redirect("conflictos:lista")

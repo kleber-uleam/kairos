@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Mi disponibilidad · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Mi disponibilidad</h1>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--fantasma" href="{% url 'panel_docente' %}">Volver al panel</a>
+        </div>
+    </div>
+    <p class="texto-muted">Declara las franjas en que puedes dar clase. Sin franjas declaradas, la administración puede programarte en cualquier horario.</p>
+
+    <div class="tarjeta margen-arriba">
+        <h2 class="margen-0">Declarar una franja</h2>
+        <form method="post" class="margen-arriba" data-enviando>
+            {% csrf_token %}
+            <div class="campo">
+                <label class="etiqueta" for="dia">Día</label>
+                <select id="dia" name="dia" required>
+                    {% for valor, nombre in dias %}
+                    <option value="{{ valor }}">{{ nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="campo">
+                <label class="etiqueta" for="hora_inicio">Hora de inicio</label>
+                <input type="time" id="hora_inicio" name="hora_inicio" required>
+            </div>
+            <div class="campo">
+                <label class="etiqueta" for="hora_fin">Hora de fin</label>
+                <input type="time" id="hora_fin" name="hora_fin" required>
+            </div>
+            <div class="grupo-botones margen-arriba">
+                <button type="submit" class="boton boton--primario">Declarar disponibilidad</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="tabla-envoltura margen-arriba">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Día</th>
+                    <th scope="col">Franja</th>
+                    <th scope="col">Modalidad</th>
+                    <th scope="col"><span class="sr-solo">Acciones</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for franja in franjas %}
+                <tr>
+                    <td>{{ franja.get_dia_display }}</td>
+                    <td>{{ franja.hora_inicio|time:"H:i" }} – {{ franja.hora_fin|time:"H:i" }}</td>
+                    <td>{{ franja.get_modalidad_display }}</td>
+                    <td>
+                        <form method="post" action="{% url 'usuarios:eliminar_disponibilidad' franja.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="boton boton--peligro boton--pequeno">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">Todavía no declaraste ninguna franja.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

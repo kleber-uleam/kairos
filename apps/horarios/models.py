@@ -5,7 +5,9 @@ from django.db import models
 class Horario(models.Model):
     class Estado(models.TextChoices):
         BORRADOR = "borrador", "Borrador"
+        EN_REVISION = "en_revision", "En revisión"
         PUBLICADO = "publicado", "Publicado"
+        ARCHIVADO = "archivado", "Archivado"
 
     class Modalidad(models.TextChoices):
         PRESENCIAL = "presencial", "Presencial"
@@ -14,7 +16,7 @@ class Horario(models.Model):
     periodo = models.CharField(max_length=20)
     nombre = models.CharField(max_length=100)
     estado = models.CharField(
-        max_length=10, choices=Estado.choices, default=Estado.BORRADOR
+        max_length=15, choices=Estado.choices, default=Estado.BORRADOR
     )
     modalidad = models.CharField(
         max_length=10,

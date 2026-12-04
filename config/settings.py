@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'apps.recursos',
     'apps.horarios',
     'apps.conflictos',
+    'apps.notificaciones',
     'apps.panel',
 ]
 
@@ -127,3 +128,8 @@ STATICFILES_DIRS = [BASE_DIR / 'static',]
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'usuarios.Usuario'
+
+# Autenticación y navegación
+LOGIN_URL = '/usuarios/login/'
+LOGIN_REDIRECT_URL = 'inicio'
+LOGOUT_REDIRECT_URL = 'inicio'

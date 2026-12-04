@@ -10,6 +10,7 @@
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/componentes.css' %}">
+    <link rel="stylesheet" href="{% static 'css/panel.css' %}">
     {% block estilos_extra %}{% endblock %}
 </head>
 <body class="{% block clase_cuerpo %}{% endblock %}">
@@ -21,7 +22,37 @@
         {% block navegacion %}
         <nav class="encabezado__nav" aria-label="Navegación principal" data-nav>
             <a href="{% url 'inicio' %}" class="encabezado__enlace">Inicio</a>
+            {% if user.is_authenticated %}
+            {% with rol=user.especializado.rol %}
+                {% if rol == "administrador" %}
+                <a href="{% url 'panel_administrador' %}" class="encabezado__enlace">Administración</a>
+                <a href="{% url 'horarios:lista' %}" class="encabezado__enlace">Horarios</a>
+                <a href="{% url 'recursos:inicio' %}" class="encabezado__enlace">Recursos</a>
+                <a href="{% url 'conflictos:lista' %}" class="encabezado__enlace">Conflictos</a>
+                {% elif rol == "docente" %}
+                <a href="{% url 'panel_docente' %}" class="encabezado__enlace">Mi docencia</a>
+                <a href="{% url 'horarios:lista' %}" class="encabezado__enlace">Horarios</a>
+                <a href="{% url 'usuarios:disponibilidad' %}" class="encabezado__enlace">Disponibilidad</a>
+                {% else %}
+                <a href="{% url 'panel_estudiante' %}" class="encabezado__enlace">Mi horario</a>
+                <a href="{% url 'horarios:lista' %}" class="encabezado__enlace">Horarios</a>
+                {% endif %}
+            {% endwith %}
+            <a href="{% url 'notificaciones:bandeja' %}" class="encabezado__enlace">Avisos</a>
+            <form class="encabezado__salir" method="post" action="{% url 'usuarios:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="encabezado__enlace">Salir</button>
+            </form>
+            {% else %}
+            <a href="{% url 'usuarios:login' %}" class="encabezado__enlace">Entrar</a>
+            {% endif %}
         </nav>
+        {% endblock %}
+
+        {% block campana %}
+        {% if user.is_authenticated %}
+        {% include "components/_campana.html" %}
+        {% endif %}
         {% endblock %}
     </header>
 
