@@ -74,6 +74,10 @@ class Administrador(Usuario):
         return ["ver_horario", "gestionar_usuarios", "gestionar_recursos"]
 
 class DisponibilidadDocente(models.Model):
+    class Modalidad(models.TextChoices):
+        PRESENCIAL = "presencial", "Presencial"
+        VIRTUAL = "virtual", "Virtual"
+
     DIAS = [(1, "Lunes"), (2, "Martes"), (3, "Miércoles"),
             (4, "Jueves"), (5, "Viernes"), (6, "Sábado")]
 
@@ -82,6 +86,7 @@ class DisponibilidadDocente(models.Model):
     dia = models.PositiveSmallIntegerField(choices=DIAS)
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
-
+    modalidad = models.CharField(max_length=10, choices=Modalidad.choices,
+                                 default=Modalidad.PRESENCIAL)
     def __str__(self):
         return f"{self.docente} - {self.get_dia_display()} {self.hora_inicio}-{self.hora_fin}"
