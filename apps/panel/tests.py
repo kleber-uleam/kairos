@@ -1,7 +1,8 @@
 from datetime import time
 from types import SimpleNamespace
 
-from django.test import TestCase
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.horarios.models import Horario, SesionClase
@@ -9,9 +10,10 @@ from apps.horarios.presentacion import matriz
 from apps.conflictos.models import Conflicto
 from apps.panel.presentacion import (resumen_administrador, resumen_docente,
                                      resumen_estudiante)
-from apps.recursos.models import (AulaLaboratorio, AulaTeorica, GrupoEstudiante,
-                                  Materia)
-from apps.usuarios.models import Administrador, Docente, Estudiante
+from apps.notificaciones.models import Notificacion
+from apps.recursos.models import (Aula, AulaLaboratorio, AulaTeorica,
+                                  GrupoEstudiante, Materia)
+from apps.usuarios.models import Administrador, Docente, Estudiante, Usuario
 
 
 class RutasPanelTest(TestCase):
@@ -161,3 +163,34 @@ class PanelAdministradorTest(TestCase):
     def test_panel_administrador_prohibe_a_estudiante(self):
         self.client.force_login(self.estudiante)
         self.assertEqual(self.client.get(reverse("panel_administrador")).status_code, 302)
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class CargarDemoTest(TestCase):
+    def test_crea_los_tres_roles(self):
+        call_command("cargar_demo", verbosity=0)
+        self.assertTrue(Administrador.objects.exists())
+        self.assertTrue(Docente.objects.exists())
+        self.assertTrue(Estudiante.objects.exists())
+
+    def test_es_idempotente(self):
+        call_command("cargar_demo", verbosity=0)
+        antes = (Usuario.objects.count(), SesionClase.objects.count(), Aula.objects.count())
+        call_command("cargar_demo", verbosity=0)
+        despues = (Usuario.objects.count(), SesionClase.objects.count(), Aula.objects.count())
+        self.assertEqual(antes, despues)
+
+    def test_crea_conflictos_pendientes_resolubles(self):
+        call_command("cargar_demo", verbosity=0)
+        self.assertGreater(Conflicto.objects.filter(estado="pendiente").count(), 0)
+
+    def test_crea_notificaciones(self):
+        call_command("cargar_demo", verbosity=0)
+        self.assertTrue(Notificacion.objects.exists())
+
+    def test_limpiar_reinicia_los_datos_del_demo(self):
+        call_command("cargar_demo", verbosity=0)
+        esperado = SesionClase.objects.count()
+        SesionClase.objects.all().delete()
+        call_command("cargar_demo", "--limpiar", verbosity=0)
+        self.assertEqual(SesionClase.objects.count(), esperado)
