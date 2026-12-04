@@ -1,0 +1,30 @@
+<div class="rejilla-envoltura">
+    <table class="rejilla">
+        <caption class="sr-solo">Rejilla semanal de clases</caption>
+        <thead>
+            <tr>
+                <th scope="col" class="rejilla__franja">Franja</th>
+                <th scope="col">Lunes</th>
+                <th scope="col">Martes</th>
+                <th scope="col">Miércoles</th>
+                <th scope="col">Jueves</th>
+                <th scope="col">Viernes</th>
+                <th scope="col">Sábado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fila in matriz %}
+            <tr>
+                <th scope="row" class="rejilla__franja">{{ fila.etiqueta }}</th>
+                {% for celda in fila.celdas %}
+                <td class="rejilla__celda{% if celda.conflicto %} rejilla__celda--conflicto{% endif %}">
+                    {% for sesion in celda.sesiones %}
+                        {% include "components/_bloque_sesion.html" with sesion=sesion conflicto=celda.conflicto %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

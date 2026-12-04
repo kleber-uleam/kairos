@@ -230,6 +230,109 @@ Rejilla lateral + contenido. Solo usa los tokens definidos en base.css.
     color: var(--text-muted);
 }
 
+/* Secciones y listas ------------------------------------------------------ */
+
+.panel-seccion {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.lista-simple {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.lista-simple li {
+    padding: var(--space-sm) var(--space-md);
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    font-size: var(--fs-body-md);
+}
+
+/* Rejilla semanal --------------------------------------------------------- */
+
+.rejilla-envoltura {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+.rejilla {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+}
+
+.rejilla th,
+.rejilla td {
+    border-bottom: 1px solid var(--border-subtle);
+    padding: var(--space-xs);
+    vertical-align: top;
+    text-align: left;
+}
+
+.rejilla thead th {
+    font-size: var(--fs-label-md);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--surface-container-low);
+}
+
+.rejilla__franja {
+    width: 7.5rem;
+    font-size: var(--fs-body-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.rejilla__celda {
+    min-width: 8.5rem;
+    height: 3.5rem;
+}
+
+.rejilla__celda--conflicto {
+    background: var(--status-conflict-soft);
+}
+
+.bloque {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-md);
+    border-left: 3px solid var(--primary);
+    background: var(--primary-soft);
+    font-size: var(--fs-body-sm);
+}
+
+.bloque--conflicto {
+    border-left-color: var(--status-conflict);
+    background: var(--status-conflict-soft);
+    color: var(--status-conflict-text);
+}
+
+.bloque__codigo {
+    font-weight: 700;
+    line-height: var(--lh-body-sm);
+}
+
+.bloque__grupo,
+.bloque__hora {
+    color: var(--text-muted);
+    font-size: var(--fs-label-md);
+}
+
+.bloque--conflicto .bloque__grupo,
+.bloque--conflicto .bloque__hora {
+    color: var(--status-conflict-text);
+}
+
 /* Adaptación a pantallas estrechas --------------------------------------- */
 
 @media (max-width: 900px) {
