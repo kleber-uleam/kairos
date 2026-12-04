@@ -45,3 +45,31 @@ class ConflictosTest(TestCase):
         self.horario.save()
         otro = crear_horario(periodo='2027-1', nombre='Otro')
         agregar_sesion(otro, self.datos)
+
+    def test_registro_consulta_resolucion(self):
+        from apps.conflictos.services import conflictos
+        from apps.conflictos.models import Conflicto
+        from apps.horarios.models import SesionClase
+        # Simula datos importados que no pasaron por la validación.
+        segunda = SesionClase.objects.create(horario=self.horario, materia='Redes',
+            profesor=self.profesor, grupo='A', aula='101', dia=1,
+            hora_inicio=time(9), hora_fin=time(11))
+        self.assertEqual(len(conflictos.revisar(self.horario)), 3)
+        self.assertEqual(len(conflictos.revisar(self.horario)), 3)
+        self.assertEqual(Conflicto.objects.count(), 3)
+        conflicto = conflictos.consultar(tipo='aula', estado='pendiente').get()
+        with self.assertRaises(ValidationError):
+            conflictos.resolver(conflicto)
+        segunda.aula = '102'
+        segunda.save(update_fields=['aula'])
+        self.assertEqual(conflictos.resolver(conflicto).estado, 'resuelto')
+        self.assertEqual(conflictos.consultar(estado='pendiente').count(), 2)
+
+    def test_inyeccion(self):
+        from apps.conflictos.services import DetectorConflictos
+        from apps.conflictos.estrategias import ConflictoDocente
+        class RepositorioPrueba:
+            def cruces(self, horario, datos, excluir=None):
+                return [horario.sesiones.first()]
+        detector = DetectorConflictos(RepositorioPrueba(), [ConflictoDocente()])
+        self.assertEqual(len(detector.detectar(self.horario, self.datos)), 1)

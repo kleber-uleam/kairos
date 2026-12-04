@@ -1,34 +1,91 @@
-from django.db.models import Q
-from apps.horarios.models import Horario, SesionClase
+from dataclasses import dataclass
+from django.db import transaction
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+from .models import Conflicto
+from .estrategias import ConflictoDocente, ConflictoGrupo, ConflictoAula
+from .repositorios import RepositorioSesionesDjango, RepositorioConflictos
+
+
+@dataclass(frozen=True)
+class Hallazgo:
+    tipo: str
+    sesion: object
+    descripcion: str
+
+
+class DetectorConflictos:
+    def __init__(self, repositorio=None, estrategias=None):
+        self.repositorio = repositorio if repositorio is not None else RepositorioSesionesDjango()
+        self.estrategias = estrategias if estrategias is not None else (
+            ConflictoDocente(), ConflictoGrupo(), ConflictoAula())
+
+    def detectar(self, horario, datos, excluir=None):
+        if datos.hora_inicio >= datos.hora_fin:
+            return []
+        resultado = []
+        for sesion in self.repositorio.cruces(horario, datos, excluir):
+            for estrategia in self.estrategias:
+                mensaje = estrategia.detectar(horario, datos, sesion)
+                if mensaje:
+                    resultado.append(Hallazgo(estrategia.tipo, sesion, mensaje))
+        return resultado
 
 
 def detectar_conflictos(horario, datos):
-    """Devuelve todos los cruces con el borrador actual y horarios publicados."""
-    if datos.hora_inicio >= datos.hora_fin:
-        return []  # HorasCoherentes informa este error.
+    # Contrato utilizado por apps.horarios.reglas.SinConflictos.
+    return [h.descripcion for h in DetectorConflictos().detectar(horario, datos)]
 
-    sesiones = SesionClase.objects.filter(
-        Q(horario=horario) | Q(horario__estado=Horario.Estado.PUBLICADO),
-        horario__periodo=horario.periodo,
-        dia=datos.dia,
-        hora_inicio__lt=datos.hora_fin,
-        hora_fin__gt=datos.hora_inicio,
-    ).select_related('horario', 'profesor').order_by('hora_inicio', 'pk')
 
-    conflictos = []
-    for sesion in sesiones:
-        detalle = (
-            f'{sesion.materia} ({sesion.horario.nombre}), '
-            f'{sesion.get_dia_display()} '
-            f'{sesion.hora_inicio:%H:%M}-{sesion.hora_fin:%H:%M}'
-        )
-        if sesion.profesor_id == datos.profesor.pk:
-            conflictos.append(f'Docente {datos.profesor}: ya tiene clase de {detalle}.')
-        if sesion.grupo.strip().casefold() == datos.grupo.strip().casefold():
-            conflictos.append(f'Grupo {datos.grupo}: tiene otra clase de {detalle}.')
-        if (horario.modalidad == Horario.Modalidad.PRESENCIAL
-                and sesion.horario.modalidad == Horario.Modalidad.PRESENCIAL
-                and datos.aula.strip()
-                and sesion.aula.strip().casefold() == datos.aula.strip().casefold()):
-            conflictos.append(f'Aula {datos.aula}: ocupada por {detalle}.')
-    return conflictos
+class ConflictosFacade:
+    def __init__(self, detector=None, repositorio=None):
+        self.detector = detector if detector is not None else DetectorConflictos()
+        self.repositorio = repositorio if repositorio is not None else RepositorioConflictos()
+
+    @transaction.atomic
+    def revisar(self, horario):
+        """Registra cruces entre sesiones existentes y evita duplicados."""
+        encontrados = {}
+        for sesion in horario.sesiones.select_related('horario', 'profesor'):
+            for hallazgo in self.detector.detectar(horario, sesion, sesion.pk):
+                a, b = sorted((sesion.pk, hallazgo.sesion.pk))
+                conflicto, _ = Conflicto.objects.get_or_create(
+                    sesion_1_id=a, sesion_2_id=b, tipo=hallazgo.tipo,
+                    defaults={'descripcion': hallazgo.descripcion})
+                if conflicto.estado == Conflicto.Estado.RESUELTO:
+                    conflicto.estado = Conflicto.Estado.PENDIENTE
+                    conflicto.fecha_resolucion = None
+                    conflicto.save(update_fields=['estado', 'fecha_resolucion'])
+                encontrados[conflicto.pk] = conflicto
+        return list(encontrados.values())
+
+    def consultar(self, **filtros):
+        return self.repositorio.consultar(**filtros)
+
+    def sugerir(self, conflicto):
+        return {
+            Conflicto.Tipo.DOCENTE: 'Cambiar docente o franja horaria.',
+            Conflicto.Tipo.GRUPO: 'Cambiar la franja horaria de una sesión.',
+            Conflicto.Tipo.AULA: 'Asignar otra aula o franja horaria.',
+        }[conflicto.tipo]
+
+    @transaction.atomic
+    def resolver(self, conflicto):
+        """Confirma la resolución después de que horarios corrija la sesión."""
+        conflicto = Conflicto.objects.select_for_update().get(pk=conflicto.pk)
+        a, b = conflicto.sesion_1, conflicto.sesion_2
+        # Comparación directa: no depende de si el otro horario es borrador.
+        cruce = (a.horario.periodo == b.horario.periodo and a.dia == b.dia
+                 and a.hora_inicio < a.hora_fin and b.hora_inicio < b.hora_fin
+                 and a.hora_inicio < b.hora_fin and b.hora_inicio < a.hora_fin)
+        if cruce and any(e.tipo == conflicto.tipo and e.detectar(a.horario, a, b)
+                         for e in self.detector.estrategias):
+            raise ValidationError('El conflicto todavía existe. ' + self.sugerir(conflicto))
+        if conflicto.estado != Conflicto.Estado.RESUELTO:
+            conflicto.estado = Conflicto.Estado.RESUELTO
+            conflicto.fecha_resolucion = timezone.now()
+            conflicto.save(update_fields=['estado', 'fecha_resolucion'])
+        return conflicto
+
+
+conflictos = ConflictosFacade()
