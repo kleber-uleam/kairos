@@ -41,7 +41,7 @@ class MediadorSesion:
         inicio = sesion.hora_inicio if hora_inicio is None else hora_inicio
         fin = sesion.hora_fin if hora_fin is None else hora_fin
         aula = sesion.aula if aula is None else aula
-        profesor = sesion.profesor if profesor is None else profesor
+        profesor = (sesion.profesor if profesor is None else profesor).especializado()
 
         HorarioEditable().validar(sesion.horario, None)
         if inicio >= fin:
@@ -93,14 +93,16 @@ class MediadorSesion:
         return filas
 
     def docente_cubre(self, profesor, dia, inicio, fin) -> bool:
+        docente = profesor.especializado()
         return any(franja.dia == dia
                    and franja.hora_inicio <= inicio
                    and fin <= franja.hora_fin
-                   for franja in profesor.disponibilidades.all())
+                   for franja in docente.disponibilidades.all())
 
     # --- internos ---
 
     def _validar_disponibilidad(self, profesor, dia, inicio, fin):
+        profesor = profesor.especializado()
         franjas = list(profesor.disponibilidades.all())
         if not franjas:
             # Sin datos no significa "no disponible": se permite programar.

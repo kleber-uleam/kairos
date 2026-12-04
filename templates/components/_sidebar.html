@@ -19,8 +19,8 @@
                {% if seccion == "recursos" %}aria-current="page"{% endif %}>Recursos</a>
         </li>
         <li>
-            <span class="panel-nav__enlace panel-nav__enlace--inactivo"
-                  aria-disabled="true">Conflictos</span>
+            <a class="panel-nav__enlace" href="{% url 'conflictos:lista' %}"
+               {% if seccion == "conflictos" %}aria-current="page"{% endif %}>Conflictos</a>
         </li>
         <li>
             <a class="panel-nav__enlace" href="{% url 'usuarios:disponibilidad' %}"

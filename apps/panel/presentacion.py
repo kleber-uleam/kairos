@@ -3,6 +3,7 @@ from datetime import datetime
 from django.db.models import Count
 
 from apps.conflictos.models import Conflicto
+from apps.conflictos.patrones.clasificacion import PrioridadPorTipo
 from apps.conflictos.services import conflictos
 from apps.horarios.facade import horarios
 from apps.horarios.models import SesionClase
@@ -99,10 +100,12 @@ def resumen_administrador(periodo=None) -> dict:
 
 def conflictos_abiertos(periodo=None) -> list:
     """Conflictos pendientes con su prioridad y sugerencia, máximo seis."""
+    clasificador = PrioridadPorTipo()
     pendientes = conflictos.consultar(periodo=periodo,
                                       estado=Conflicto.Estado.PENDIENTE)
     return [
-        {"conflicto": conflicto, "prioridad": "media",
+        {"conflicto": conflicto,
+         "prioridad": clasificador.prioridad(conflicto),
          "sugerencia": conflictos.sugerir(conflicto)}
-        for conflicto in pendientes[:6]
+        for conflicto in clasificador.ordenar(pendientes)[:6]
     ]
