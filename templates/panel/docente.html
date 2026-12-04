@@ -1,0 +1,26 @@
+{% extends "components/_shell.html" %}
+{% block titulo %}Mi docencia · Kairós{% endblock %}
+
+{% block lateral %}
+{% include "components/_sidebar.html" with seccion="disponibilidad" rol="docente" %}
+{% endblock %}
+
+{% block superior %}
+{% include "components/_topbar.html" %}
+{% endblock %}
+
+{% block panel %}
+<header class="panel-cabecera">
+    <h1 class="margen-0">Mi docencia</h1>
+    <p class="texto-muted margen-0">Tus horas asignadas, disponibilidad y rejilla semanal.</p>
+</header>
+
+<div class="panel-metricas">
+    {% include "components/_metrica.html" with etiqueta="Horas asignadas" valor="—" detalle="En el periodo activo" %}
+    {% include "components/_metrica.html" with etiqueta="Horas preferentes" valor="—" detalle="Según tu disponibilidad" %}
+    {% include "components/_metrica.html" with etiqueta="Materias" valor="—" detalle="A tu cargo" %}
+    {% include "components/_metrica.html" with etiqueta="Conflictos" valor="—" detalle="En tus sesiones" tono="aviso" %}
+</div>
+
+{% include "components/_vacio.html" with titulo="Aún no hay sesiones asignadas" texto="Cuando te asignen materias en un horario verás aquí tu rejilla semanal." %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "components/_shell.html" %}
+{% block titulo %}Administración · Kairós{% endblock %}
+
+{% block lateral %}
+{% include "components/_sidebar.html" with seccion="horarios" rol="administrador" %}
+{% endblock %}
+
+{% block superior %}
+{% include "components/_topbar.html" %}
+{% endblock %}
+
+{% block panel %}
+<header class="panel-cabecera">
+    <h1 class="margen-0">Consola de administración</h1>
+    <p class="texto-muted margen-0">Supervisa horarios, recursos y conflictos del periodo.</p>
+</header>
+
+<div class="panel-metricas">
+    {% include "components/_metrica.html" with etiqueta="Sesiones" valor="—" detalle="Del periodo activo" %}
+    {% include "components/_metrica.html" with etiqueta="Conflictos" valor="—" detalle="Pendientes de resolver" tono="aviso" %}
+    {% include "components/_metrica.html" with etiqueta="Aulas teóricas" valor="—" detalle="En uso / total" %}
+    {% include "components/_metrica.html" with etiqueta="Laboratorios" valor="—" detalle="En uso / total" %}
+</div>
+
+{% include "components/_vacio.html" with titulo="Aún no hay datos del periodo" texto="Las métricas y la lista de conflictos se cargan cuando exista un horario en borrador." %}
+{% endblock %}

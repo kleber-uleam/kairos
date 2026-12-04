@@ -1,0 +1,5 @@
+<article class="metrica{% if tono %} metrica--{{ tono }}{% endif %}">
+    <p class="metrica__etiqueta">{{ etiqueta }}</p>
+    <p class="metrica__valor">{{ valor }}</p>
+    {% if detalle %}<p class="metrica__detalle">{{ detalle }}</p>{% endif %}
+</article>

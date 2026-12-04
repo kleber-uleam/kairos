@@ -1,0 +1,26 @@
+{% extends "components/_shell.html" %}
+{% block titulo %}Mi horario · Kairós{% endblock %}
+
+{% block lateral %}
+{% include "components/_sidebar.html" with seccion="horarios" rol="estudiante" %}
+{% endblock %}
+
+{% block superior %}
+{% include "components/_topbar.html" %}
+{% endblock %}
+
+{% block panel %}
+<header class="panel-cabecera">
+    <h1 class="margen-0">Mi horario</h1>
+    <p class="texto-muted margen-0">Tus materias, créditos y sesiones de la semana.</p>
+</header>
+
+<div class="panel-metricas">
+    {% include "components/_metrica.html" with etiqueta="Créditos / horas" valor="—" detalle="De 24" %}
+    {% include "components/_metrica.html" with etiqueta="Paralelo" valor="—" detalle="Grupo asignado" %}
+    {% include "components/_metrica.html" with etiqueta="Materias" valor="—" detalle="Inscritas" %}
+    {% include "components/_metrica.html" with etiqueta="Cruces" valor="—" detalle="En tu horario" tono="aviso" %}
+</div>
+
+{% include "components/_vacio.html" with titulo="Aún no hay horario publicado" texto="Cuando tu grupo tenga un horario publicado verás aquí tus sesiones." %}
+{% endblock %}

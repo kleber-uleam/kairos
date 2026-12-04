@@ -10,6 +10,7 @@
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/componentes.css' %}">
+    <link rel="stylesheet" href="{% static 'css/panel.css' %}">
     {% block estilos_extra %}{% endblock %}
 </head>
 <body class="{% block clase_cuerpo %}{% endblock %}">
@@ -22,6 +23,12 @@
         <nav class="encabezado__nav" aria-label="Navegación principal" data-nav>
             <a href="{% url 'inicio' %}" class="encabezado__enlace">Inicio</a>
         </nav>
+        {% endblock %}
+
+        {% block campana %}
+        {% if user.is_authenticated %}
+        {% include "components/_campana.html" %}
+        {% endif %}
         {% endblock %}
     </header>
 
