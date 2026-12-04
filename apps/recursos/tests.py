@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from apps.horarios.models import Horario
 from apps.horarios.services import DatosSesion, agregar_sesion, crear_horario
-from apps.usuarios.models import Docente, Estudiante
+from apps.usuarios.models import Administrador, Docente, Estudiante
 
 from .facade import recursos
 from .interfaces import EspacioFisico, GestionaMatricula
@@ -143,6 +143,7 @@ class ReportesTest(Base):
 
 class VistasTest(Base):
     def test_paginas_cargan(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
         AulaTeorica.objects.create(codigo="B-1")
         nombres = [("recursos:inicio", []), ("recursos:materias", []),
                    ("recursos:aulas", []), ("recursos:grupos", []),
@@ -156,6 +157,7 @@ class VistasTest(Base):
                 self.assertEqual(self.client.get(reverse(nombre, args=args)).status_code, 200)
 
     def test_crear_aula_y_matricular_desde_vistas(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
         self.client.post(reverse("recursos:crear_aula", args=["teorica"]),
                          {"codigo": "A-112", "capacidad": 35, "activa": "on"})
         self.assertTrue(AulaTeorica.objects.filter(codigo="A-112").exists())
@@ -167,6 +169,7 @@ class VistasTest(Base):
         self.assertEqual(self.grupo.materias.count(), 1)
 
     def test_editar_materia_y_eliminar(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
         url = reverse("recursos:editar_materia", args=[self.poo.pk])
         self.client.post(url, {"codigo": "POO-301", "nombre": "POO", "semestre": 3,
                                "horas_semanales": 6, "modalidad": "presencial",
