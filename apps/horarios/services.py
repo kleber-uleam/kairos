@@ -6,6 +6,7 @@ from django.db import transaction
 
 from .fabricas import obtener_fabrica
 from .models import Horario, SesionClase
+from .patrones.estado_horario import estado_de
 from .reglas import HorarioEditable
 
 
@@ -64,7 +65,7 @@ def quitar_sesion(sesion):
 
 
 def publicar_horario(horario) -> Horario:
-    if horario.estado == Horario.Estado.PUBLICADO:
+    if not estado_de(horario).puede_publicar():
         raise ValidationError("El horario ya está publicado.")
     if not horario.sesiones.exists():
         raise ValidationError("No se puede publicar un horario sin sesiones.")

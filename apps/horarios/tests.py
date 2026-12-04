@@ -10,8 +10,10 @@ from apps.usuarios.models import Docente, Estudiante
 
 from .facade import horarios
 from .models import Horario, SesionClase
+from .patrones.estado_horario import estado_de
 from .patrones.mediador_sesion import MediadorSesion
 from .selectors import por_estudiante, por_profesor
+from .services import publicar_horario
 
 
 class BaseHorario(TestCase):
@@ -170,3 +172,28 @@ class MediadorTest(TestCase):
         self.horario.save()
         with self.assertRaises(ValidationError):
             MediadorSesion().mover(self.sesion, dia=2)
+
+
+class EstadoHorarioTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.horario_publicado = Horario.objects.create(
+            periodo="2026-2", nombre="Publicado",
+            estado=Horario.Estado.PUBLICADO)
+
+    def test_borrador_puede_editarse_y_publicarse(self):
+        estado = estado_de(Horario(estado="borrador"))
+        self.assertTrue(estado.puede_editar() and estado.puede_publicar())
+
+    def test_publicado_no_se_edita_ni_se_republica(self):
+        estado = estado_de(Horario(estado="publicado"))
+        self.assertFalse(estado.puede_editar())
+        self.assertFalse(estado.puede_publicar())
+        self.assertEqual(estado.transiciones(), ("archivado",))
+
+    def test_publicar_horario_publicado_usa_el_estado(self):
+        with self.assertRaises(ValidationError):
+            publicar_horario(self.horario_publicado)
+
+    def test_archivado_no_publica(self):
+        self.assertFalse(estado_de(Horario(estado="archivado")).puede_publicar())
