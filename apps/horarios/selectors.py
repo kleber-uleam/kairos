@@ -1,3 +1,5 @@
+from django.db.models import Count
+
 from .models import Horario, SesionClase
 
 
@@ -20,6 +22,14 @@ def por_aula(aula):
 
 def por_profesor(profesor_id):
     return _publicadas().filter(profesor_id=profesor_id)
+
+
+def listado(periodo=None):
+    """Horarios con su número de sesiones, del más reciente al más antiguo."""
+    consulta = Horario.objects.annotate(total_sesiones=Count("sesiones"))
+    if periodo:
+        consulta = consulta.filter(periodo=periodo)
+    return consulta.order_by("-creado_en")
 
 
 def por_estudiante(estudiante):

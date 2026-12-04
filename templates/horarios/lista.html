@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titulo %}Horarios · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Horarios</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            <label class="etiqueta" for="periodo">Periodo</label>
+            <select id="periodo" name="periodo">
+                <option value="">Todos</option>
+                {% for opcion in periodos %}
+                <option value="{{ opcion }}"{% if opcion == periodo %} selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="boton boton--secundario boton--pequeno">Filtrar</button>
+        </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--primario" href="{% url 'horarios:crear' %}">Nuevo horario</a>
+        </div>
+    </div>
+
+    <div class="tabla-envoltura">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Horario</th>
+                    <th scope="col">Periodo</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="numero">Sesiones</th>
+                    <th scope="col"><span class="sr-solo">Acciones</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for horario in horarios %}
+                <tr>
+                    <td>{{ horario.nombre }}</td>
+                    <td>{{ horario.periodo }}</td>
+                    <td>{{ horario.get_estado_display }}</td>
+                    <td class="numero">{{ horario.total_sesiones }}</td>
+                    <td>
+                        <div class="grupo-botones">
+                            <a class="boton boton--secundario boton--pequeno" href="{% url 'horarios:rejilla' horario.pk %}">Rejilla</a>
+                            <a class="boton boton--fantasma boton--pequeno" href="{% url 'horarios:detalle' horario.pk %}">Detalle</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">Todavía no hay horarios registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

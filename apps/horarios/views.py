@@ -4,10 +4,31 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.recursos.selectors import periodos
+
+from . import selectors
 from .facade import horarios
 from .forms import HorarioForm, SesionClaseForm
 from .models import Horario, SesionClase
+from .presentacion import matriz
 from .services import DatosSesion
+
+
+def lista_view(request):
+    periodo = request.GET.get("periodo") or None
+    return render(request, "horarios/lista.html", {
+        "horarios": selectors.listado(periodo),
+        "periodo": periodo,
+        "periodos": periodos(),
+    })
+
+
+def rejilla_view(request, pk):
+    horario = get_object_or_404(Horario, pk=pk)
+    return render(request, "horarios/rejilla.html", {
+        "horario": horario,
+        "matriz": matriz(horario.sesiones.all()),
+    })
 
 
 def crear_horario_view(request):
