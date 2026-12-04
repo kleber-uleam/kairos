@@ -16,5 +16,9 @@ class EstadoDisponibilidad(ABC):
         if nuevo not in self.transiciones_permitidas():
             raise CambioDisponibilidadInvalido(
                 f"No se puede pasar de {self.nombre} a {nuevo}")
+        anterior = docente.estado_disponibilidad
         docente.estado_disponibilidad = nuevo
         docente.save(update_fields=["estado_disponibilidad"])
+        from apps.usuarios.signals import disponibilidad_cambiada
+        disponibilidad_cambiada.send(sender=type(docente), docente=docente,
+                                     anterior=anterior, nueva=nuevo)
