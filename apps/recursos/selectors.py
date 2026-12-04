@@ -1,0 +1,193 @@
+from dataclasses import dataclass
+from datetime import datetime
+
+from django.db.models import Count
+
+from apps.horarios.models import Horario, SesionClase
+from apps.usuarios.models import Estudiante
+
+from .models import Aula, GrupoEstudiante, Materia, TipoAula
+
+
+# --------------------------------------------------------------------------
+# Listados (lectura para el CRUD)
+# --------------------------------------------------------------------------
+
+def materias(semestre=None, solo_activas=False):
+    consulta = Materia.objects.all()
+    if semestre:
+        consulta = consulta.filter(semestre=semestre)
+    if solo_activas:
+        consulta = consulta.filter(activa=True)
+    return consulta
+
+
+def aulas(tipo=None, solo_activas=False):
+    consulta = Aula.objects.select_related("aulateorica", "aulalaboratorio")
+    if tipo:
+        consulta = consulta.filter(tipo=tipo)
+    if solo_activas:
+        consulta = consulta.filter(activa=True)
+    return consulta
+
+
+def grupos(periodo=None, semestre=None):
+    consulta = GrupoEstudiante.objects.annotate(
+        total_estudiantes=Count("estudiantes", distinct=True),
+        total_materias=Count("materias", distinct=True),
+    )
+    if periodo:
+        consulta = consulta.filter(periodo=periodo)
+    if semestre:
+        consulta = consulta.filter(semestre=semestre)
+    return consulta
+
+
+def periodos():
+    return (GrupoEstudiante.objects.order_by("-periodo")
+            .values_list("periodo", flat=True).distinct())
+
+
+def estudiantes_disponibles(grupo):
+    """Estudiantes del mismo semestre que aún no tienen grupo en ese periodo."""
+    return (Estudiante.objects.filter(semestre=grupo.semestre)
+            .exclude(grupos__periodo=grupo.periodo)
+            .order_by("last_name", "username"))
+
+
+def materias_disponibles(grupo):
+    """Materias activas del semestre del grupo en las que aún no está inscrito."""
+    return (Materia.objects.filter(semestre=grupo.semestre, activa=True)
+            .exclude(pk__in=grupo.materias.values("pk")))
+
+
+def grupos_de(estudiante, periodo=None):
+    """Grupos a los que pertenece un estudiante (para consultar su horario)."""
+    consulta = GrupoEstudiante.objects.filter(estudiantes=estudiante)
+    if periodo:
+        consulta = consulta.filter(periodo=periodo)
+    return consulta
+
+
+# --------------------------------------------------------------------------
+# Reportes
+# --------------------------------------------------------------------------
+
+def _sesiones_publicadas(periodo=None):
+    consulta = SesionClase.objects.filter(horario__estado=Horario.Estado.PUBLICADO)
+    if periodo:
+        consulta = consulta.filter(horario__periodo=periodo)
+    return consulta
+
+
+def _horas(sesiones):
+    """Suma la duración de una lista de sesiones, en horas."""
+    total = 0
+    for sesion in sesiones:
+        inicio = datetime.combine(datetime.min, sesion.hora_inicio)
+        fin = datetime.combine(datetime.min, sesion.hora_fin)
+        total += (fin - inicio).total_seconds() / 3600
+    return round(total, 2)
+
+
+@dataclass(frozen=True)
+class FilaReporteAula:
+    aula: object
+    descripcion: str
+    capacidad_efectiva: int
+    sesiones: int
+    horas_ocupadas: float
+
+
+@dataclass(frozen=True)
+class FilaReporteMateria:
+    materia: object
+    grupos_inscritos: int
+    horas_requeridas: int
+    horas_programadas: float
+
+    @property
+    def estado(self):
+        if self.horas_requeridas == 0:
+            return "sin grupos"
+        if self.horas_programadas == self.horas_requeridas:
+            return "completa"
+        if self.horas_programadas > self.horas_requeridas:
+            return "excedida"
+        return "incompleta"
+
+
+@dataclass(frozen=True)
+class FilaReporteGrupo:
+    grupo: object
+    estudiantes: int
+    ocupacion: int          # porcentaje del cupo
+    materias: int
+    horas_requeridas: int
+    horas_programadas: float
+
+
+def reporte_aulas(periodo=None, tipo=None):
+    """Uso de cada aula en los horarios publicados."""
+    sesiones = list(_sesiones_publicadas(periodo))
+    filas = []
+    for aula in aulas(tipo=tipo):
+        aula = aula.especializado()
+        propias = [s for s in sesiones
+                   if s.aula.strip().casefold() == aula.codigo.casefold()]
+        filas.append(FilaReporteAula(
+            aula=aula,
+            descripcion=aula.describir(),          # polimorfismo
+            capacidad_efectiva=aula.capacidad_efectiva(),
+            sesiones=len(propias),
+            horas_ocupadas=_horas(propias),
+        ))
+    return filas
+
+
+def reporte_materias(periodo=None, semestre=None):
+    """Compara las horas semanales de cada materia con las programadas."""
+    sesiones = list(_sesiones_publicadas(periodo))
+    filas = []
+    for materia in materias(semestre=semestre).prefetch_related("grupos"):
+        nombres = {materia.nombre.casefold(), materia.codigo.casefold()}
+        propias = [s for s in sesiones if s.materia.strip().casefold() in nombres]
+        grupos_materia = [g for g in materia.grupos.all()
+                          if not periodo or g.periodo == periodo]
+        filas.append(FilaReporteMateria(
+            materia=materia,
+            grupos_inscritos=len(grupos_materia),
+            horas_requeridas=materia.horas_semanales * len(grupos_materia),
+            horas_programadas=_horas(propias),
+        ))
+    return filas
+
+
+def reporte_grupos(periodo=None):
+    """Ocupación y carga horaria de cada grupo."""
+    sesiones = list(_sesiones_publicadas(periodo).select_related("horario"))
+    filas = []
+    for grupo in grupos(periodo=periodo).prefetch_related("materias"):
+        propias = [s for s in sesiones
+                   if s.horario.periodo == grupo.periodo
+                   and s.grupo.strip().casefold() == grupo.codigo.casefold()]
+        filas.append(FilaReporteGrupo(
+            grupo=grupo,
+            estudiantes=grupo.total_estudiantes,
+            ocupacion=round(grupo.total_estudiantes * 100 / grupo.cupo) if grupo.cupo else 0,
+            materias=grupo.total_materias,
+            horas_requeridas=sum(m.horas_semanales for m in grupo.materias.all()),
+            horas_programadas=_horas(propias),
+        ))
+    return filas
+
+
+def resumen():
+    """Totales para la portada del módulo."""
+    return {
+        "materias": Materia.objects.filter(activa=True).count(),
+        "aulas": Aula.objects.filter(activa=True).count(),
+        "laboratorios": Aula.objects.filter(activa=True, tipo=TipoAula.LABORATORIO).count(),
+        "grupos": GrupoEstudiante.objects.count(),
+    }
+

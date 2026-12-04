@@ -1,3 +1,235 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-# Create your views here.
+from apps.usuarios.models import Estudiante
+
+from . import selectors
+from .facade import recursos
+from .forms import (FORMULARIOS_AULA, GrupoEstudianteForm, InscribirGrupoForm,
+                    IntegrarEstudianteForm, MateriaForm)
+from .models import Aula, GrupoEstudiante, Materia, TipoAula
+
+
+# --------------------------------------------------------------------------
+# Ayudantes comunes del CRUD
+# --------------------------------------------------------------------------
+
+def _formulario(request, form, *, titulo, volver, exito):
+    """Muestra y procesa un formulario de creación o edición."""
+    if form.is_valid():
+        try:
+            objeto = recursos.guardar(form.save(commit=False))
+            form.save_m2m()
+            messages.success(request, exito.format(objeto=objeto))
+            return redirect(volver)
+        except ValidationError as error:
+            form.add_error(None, error)
+    return render(request, "recursos/formulario.html",
+                  {"form": form, "titulo": titulo, "volver": volver})
+
+
+def _eliminar(request, objeto, volver):
+    try:
+        recursos.eliminar(objeto)
+        messages.success(request, f"{objeto} eliminado.")
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    return redirect(volver)
+
+
+def inicio_view(request):
+    return render(request, "recursos/inicio.html", {"resumen": selectors.resumen()})
+
+
+# --------------------------------------------------------------------------
+# Materias
+# --------------------------------------------------------------------------
+
+def materias_view(request):
+    semestre = request.GET.get("semestre") or None
+    return render(request, "recursos/materias.html", {
+        "materias": selectors.materias(semestre=semestre),
+        "semestre": semestre,
+    })
+
+
+def crear_materia_view(request):
+    return _formulario(request, MateriaForm(request.POST or None),
+                       titulo="Nueva materia", volver="recursos:materias",
+                       exito="Materia {objeto} creada.")
+
+
+def editar_materia_view(request, pk):
+    materia = get_object_or_404(Materia, pk=pk)
+    return _formulario(request, MateriaForm(request.POST or None, instance=materia),
+                       titulo=f"Editar {materia}", volver="recursos:materias",
+                       exito="Materia {objeto} actualizada.")
+
+
+@require_POST
+def eliminar_materia_view(request, pk):
+    return _eliminar(request, get_object_or_404(Materia, pk=pk), "recursos:materias")
+
+
+# --------------------------------------------------------------------------
+# Aulas
+# --------------------------------------------------------------------------
+
+def aulas_view(request):
+    tipo = request.GET.get("tipo") or None
+    return render(request, "recursos/aulas.html", {
+        "aulas": [a.especializado() for a in selectors.aulas(tipo=tipo)],
+        "tipo": tipo,
+        "tipos": TipoAula.choices,
+    })
+
+
+def crear_aula_view(request, tipo):
+    if tipo not in FORMULARIOS_AULA:
+        raise Http404("Tipo de aula no válido")
+    form = FORMULARIOS_AULA[tipo](request.POST or None)
+    return _formulario(request, form,
+                       titulo=f"Nueva aula ({TipoAula(tipo).label.lower()})",
+                       volver="recursos:aulas", exito="Aula {objeto} creada.")
+
+
+def editar_aula_view(request, pk):
+    aula = get_object_or_404(Aula, pk=pk).especializado()
+    form = FORMULARIOS_AULA[aula.tipo](request.POST or None, instance=aula)
+    return _formulario(request, form, titulo=f"Editar aula {aula}",
+                       volver="recursos:aulas", exito="Aula {objeto} actualizada.")
+
+
+@require_POST
+def eliminar_aula_view(request, pk):
+    return _eliminar(request, get_object_or_404(Aula, pk=pk).especializado(),
+                     "recursos:aulas")
+
+
+# --------------------------------------------------------------------------
+# Grupos
+# --------------------------------------------------------------------------
+
+def grupos_view(request):
+    periodo = request.GET.get("periodo") or None
+    return render(request, "recursos/grupos.html", {
+        "grupos": selectors.grupos(periodo=periodo),
+        "periodo": periodo,
+        "periodos": selectors.periodos(),
+    })
+
+
+def crear_grupo_view(request):
+    return _formulario(request, GrupoEstudianteForm(request.POST or None),
+                       titulo="Nuevo grupo", volver="recursos:grupos",
+                       exito="Grupo {objeto} creado.")
+
+
+def editar_grupo_view(request, pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    return _formulario(request, GrupoEstudianteForm(request.POST or None, instance=grupo),
+                       titulo=f"Editar grupo {grupo}", volver="recursos:grupos",
+                       exito="Grupo {objeto} actualizado.")
+
+
+@require_POST
+def eliminar_grupo_view(request, pk):
+    return _eliminar(request, get_object_or_404(GrupoEstudiante, pk=pk),
+                     "recursos:grupos")
+
+
+# --------------------------------------------------------------------------
+# Matrícula
+# --------------------------------------------------------------------------
+
+def detalle_grupo_view(request, pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    return render(request, "recursos/grupo_detalle.html", {
+        "grupo": grupo,
+        "estudiantes": grupo.estudiantes.order_by("last_name", "username"),
+        "materias": grupo.materias.all(),
+        "form_integrar": IntegrarEstudianteForm(
+            disponibles=selectors.estudiantes_disponibles(grupo)),
+        "form_inscribir": InscribirGrupoForm(
+            disponibles=selectors.materias_disponibles(grupo)),
+    })
+
+
+def _accion_matricula(request, grupo, accion, *args, exito):
+    try:
+        accion(grupo, *args)
+        messages.success(request, exito)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    return redirect("recursos:grupo_detalle", pk=grupo.pk)
+
+
+@require_POST
+def integrar_view(request, pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    form = IntegrarEstudianteForm(
+        request.POST, disponibles=selectors.estudiantes_disponibles(grupo))
+    if not form.is_valid():
+        messages.error(request, "Selecciona un estudiante válido.")
+        return redirect("recursos:grupo_detalle", pk=pk)
+    estudiante = form.cleaned_data["estudiante"]
+    return _accion_matricula(request, grupo, recursos.integrar, estudiante,
+                             exito=f"{estudiante.username} integrado al grupo.")
+
+
+@require_POST
+def retirar_view(request, pk, estudiante_pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    estudiante = get_object_or_404(Estudiante, pk=estudiante_pk)
+    return _accion_matricula(request, grupo, recursos.retirar, estudiante,
+                             exito=f"{estudiante.username} retirado del grupo.")
+
+
+@require_POST
+def inscribir_grupo_view(request, pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    form = InscribirGrupoForm(
+        request.POST, disponibles=selectors.materias_disponibles(grupo))
+    if not form.is_valid():
+        messages.error(request, "Selecciona al menos una materia.")
+        return redirect("recursos:grupo_detalle", pk=pk)
+    materias = list(form.cleaned_data["materias"])
+    return _accion_matricula(request, grupo, recursos.inscribir_grupo, materias,
+                             exito=f"Grupo inscrito en {len(materias)} materia(s).")
+
+
+@require_POST
+def desinscribir_grupo_view(request, pk, materia_pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    materia = get_object_or_404(Materia, pk=materia_pk)
+    return _accion_matricula(request, grupo, recursos.desinscribir_grupo, materia,
+                             exito=f"Materia {materia.codigo} quitada del grupo.")
+
+
+# --------------------------------------------------------------------------
+# Reportes
+# --------------------------------------------------------------------------
+
+def reporte_view(request, tipo):
+    filtros = {}
+    periodo = request.GET.get("periodo") or None
+    if periodo:
+        filtros["periodo"] = periodo
+    if tipo == "aulas" and request.GET.get("tipo"):
+        filtros["tipo"] = request.GET["tipo"]
+    if tipo == "materias" and request.GET.get("semestre"):
+        filtros["semestre"] = request.GET["semestre"]
+    try:
+        filas = recursos.reporte(tipo, **filtros)
+    except ValueError:
+        raise Http404("Tipo de reporte no válido")
+    return render(request, f"recursos/reporte_{tipo}.html", {
+        "filas": filas,
+        "periodo": periodo,
+        "periodos": selectors.periodos(),
+        "tipos": TipoAula.choices,
+        "filtros": request.GET,
+    })

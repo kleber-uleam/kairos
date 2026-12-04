@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Grupos · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Grupos de estudiantes</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            {% include "recursos/_filtro_periodo.html" %}
+            <button type="submit" class="boton boton--secundario">Filtrar</button>
+        </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--primario" href="{% url 'recursos:crear_grupo' %}">Nuevo grupo</a>
+        </div>
+    </div>
+
+    <div class="tabla-envoltura">
+        <table>
+            <thead>
+                <tr>
+                    <th>Grupo</th><th>Periodo</th><th>Jornada</th>
+                    <th class="numero">Estudiantes</th><th class="numero">Cupo</th>
+                    <th class="numero">Materias</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for grupo in grupos %}
+                <tr>
+                    <td><a href="{% url 'recursos:grupo_detalle' grupo.pk %}">{{ grupo.codigo }}</a></td>
+                    <td>{{ grupo.periodo }}</td>
+                    <td>{{ grupo.get_jornada_display }}</td>
+                    <td class="numero">{{ grupo.total_estudiantes }}</td>
+                    <td class="numero">{{ grupo.cupo }}</td>
+                    <td class="numero">{{ grupo.total_materias }}</td>
+                    <td>
+                        <div class="grupo-botones">
+                            <a class="boton boton--secundario boton--pequeno" href="{% url 'recursos:grupo_detalle' grupo.pk %}">Matrícula</a>
+                            <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:editar_grupo' grupo.pk %}">Editar</a>
+                            <form method="post" action="{% url 'recursos:eliminar_grupo' grupo.pk %}" data-confirmar="¿Eliminar el grupo {{ grupo.codigo }}?">
+                                {% csrf_token %}
+                                <button type="submit" class="boton boton--peligro boton--pequeno">Eliminar</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No hay grupos registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

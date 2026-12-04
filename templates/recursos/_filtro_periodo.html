@@ -1,0 +1,7 @@
+<label class="sr-solo" for="filtro-periodo">Periodo</label>
+<select class="entrada" id="filtro-periodo" name="periodo">
+    <option value="">Todos los periodos</option>
+    {% for p in periodos %}
+    <option value="{{ p }}"{% if p == periodo %} selected{% endif %}>{{ p }}</option>
+    {% endfor %}
+</select>

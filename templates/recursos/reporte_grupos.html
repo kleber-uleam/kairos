@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Reporte de grupos · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Reporte de grupos</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            {% include "recursos/_filtro_periodo.html" %}
+            <button type="submit" class="boton boton--secundario">Filtrar</button>
+        </form>
+    </div>
+    <p class="ayuda margen-abajo">Horas programadas = sesiones de horarios publicados cuyo grupo coincide con el código del grupo (p. ej. 3A).</p>
+
+    <div class="tabla-envoltura">
+        <table>
+            <thead>
+                <tr>
+                    <th>Grupo</th><th>Periodo</th><th>Jornada</th>
+                    <th class="numero">Estudiantes</th><th class="numero">Ocupación</th>
+                    <th class="numero">Materias</th><th class="numero">Horas requeridas</th>
+                    <th class="numero">Horas programadas</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in filas %}
+                <tr>
+                    <td><a href="{% url 'recursos:grupo_detalle' fila.grupo.pk %}">{{ fila.grupo.codigo }}</a></td>
+                    <td>{{ fila.grupo.periodo }}</td>
+                    <td>{{ fila.grupo.get_jornada_display }}</td>
+                    <td class="numero">{{ fila.estudiantes }} / {{ fila.grupo.cupo }}</td>
+                    <td class="numero">{{ fila.ocupacion }} %</td>
+                    <td class="numero">{{ fila.materias }}</td>
+                    <td class="numero">{{ fila.horas_requeridas }}</td>
+                    <td class="numero">{{ fila.horas_programadas }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8">No hay grupos para mostrar.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
