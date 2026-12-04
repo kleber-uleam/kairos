@@ -43,5 +43,14 @@ class EnlaceObligatorio(ReglaAsignacion):
             )
 
 
+class SinConflictos(ReglaAsignacion):
+    def validar(self, horario, datos):
+        from apps.conflictos.services import detectar_conflictos
+
+        conflictos = detectar_conflictos(horario, datos)
+        if conflictos:
+            raise ValidationError(conflictos)
+
+
 # Lista de reglas que se aplican por defecto
-REGLAS_POR_DEFECTO = [HorarioEditable(), HorasCoherentes()]
+REGLAS_POR_DEFECTO = [HorarioEditable(), HorasCoherentes(), SinConflictos()]
