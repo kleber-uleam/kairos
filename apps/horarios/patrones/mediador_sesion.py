@@ -4,8 +4,8 @@ from apps.conflictos.services import DetectorConflictos
 from apps.recursos.models import Aula, GrupoEstudiante, Materia
 
 from ..models import SesionClase
-from ..reglas import HorarioEditable
 from ..services import DatosSesion
+from .reglas import HorarioEditable
 
 
 class CatalogoDjango:
