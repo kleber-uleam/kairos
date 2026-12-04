@@ -1,7 +1,6 @@
-from . import composite, reportes, services
+from . import selectors, services
 from .adaptadores import AdaptadorCSV
 from .mediador import MediadorPublicacion
-from .proxy import consultas
 
 
 class HorarioFacade:
@@ -36,25 +35,16 @@ class HorarioFacade:
             sesiones=sesiones, modalidad=modalidad,
         )
 
-    # --- Lectura (a través del proxy con caché) ---
+    # --- Lectura ---
     def consultar(self, tipo, valor):
-        consultas_validas = {
-            "grupo": consultas.por_grupo,
-            "aula": consultas.por_aula,
-            "profesor": consultas.por_profesor,
+        consultas = {
+            "grupo": selectors.por_grupo,
+            "aula": selectors.por_aula,
+            "profesor": selectors.por_profesor,
         }
-        if tipo not in consultas_validas:
+        if tipo not in consultas:
             raise ValueError(f"Tipo de consulta no válido: {tipo}")
-        return consultas_validas[tipo](valor)
-
-    def resumen_horas(self, horario):
-        return {
-            "total": composite.horas_totales(horario),
-            "por_dia": composite.horas_por_dia(horario),
-        }
-
-    def reporte(self, horario, tipo="resumen", formato="texto"):
-        return reportes.generar_reporte(horario, tipo, formato)
+        return consultas[tipo](valor)
 
 
 # Instancia lista para usar desde las vistas.

@@ -23,11 +23,7 @@ def detalle_horario_view(request, pk):
     return render(
         request,
         "horarios/detalle.html",
-        {
-            "horario": horario,
-            "sesiones": horario.sesiones.all(),
-            "resumen": horarios.resumen_horas(horario),
-        },
+        {"horario": horario, "sesiones": horario.sesiones.all()},
     )
 
 

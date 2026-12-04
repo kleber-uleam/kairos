@@ -11,13 +11,6 @@
     <p><a href="{% url 'horarios:agregar_sesion' horario.pk %}">+ Agregar sesión</a></p>
 {% endif %}
 
-<p>Horas totales: <strong>{{ resumen.total }}</strong></p>
-<ul>
-    {% for dia, horas in resumen.por_dia.items %}
-    <li>{{ dia }}: {{ horas }} h</li>
-    {% endfor %}
-</ul>
-
 <table>
     <thead>
         <tr>
