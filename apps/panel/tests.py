@@ -1,10 +1,13 @@
 from datetime import time
 from types import SimpleNamespace
+from unittest import mock
 
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from apps.horarios.facade import horarios
 from apps.horarios.models import Horario, SesionClase
 from apps.horarios.presentacion import matriz
 from apps.conflictos.models import Conflicto
@@ -194,3 +197,71 @@ class CargarDemoTest(TestCase):
         SesionClase.objects.all().delete()
         call_command("cargar_demo", "--limpiar", verbosity=0)
         self.assertEqual(SesionClase.objects.count(), esperado)
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class RecorridoTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("cargar_demo", verbosity=0)
+
+    def test_estudiante_ve_su_horario(self):
+        self.client.force_login(Usuario.objects.get(username="estudiante.demo"))
+        respuesta = self.client.get(reverse("panel_estudiante"))
+        self.assertContains(respuesta, "Sistemas Distribuidos")
+        self.assertContains(respuesta, "Matriz de Clases")
+
+    def test_docente_ve_su_disponibilidad_y_rejilla(self):
+        self.client.force_login(Usuario.objects.get(username="e.ramos"))
+        respuesta = self.client.get(reverse("panel_docente"))
+        self.assertContains(respuesta, "Disponibilidad")
+        self.assertContains(respuesta, "Horas asignadas")
+
+    def test_administrador_resuelve_un_conflicto(self):
+        self.client.force_login(Usuario.objects.get(username="admin"))
+        conflicto = Conflicto.objects.filter(estado="pendiente").first()
+        self.client.post(reverse("conflictos:resolver", args=[conflicto.pk]))
+        self.assertEqual(Conflicto.objects.get(pk=conflicto.pk).estado, "resuelto")
+
+    def test_quitar_sesion_con_error_muestra_mensaje_sin_romperse(self):
+        # Defecto actual: `error.message` sobre un ValidationError con lista -> AttributeError.
+        self.client.force_login(Usuario.objects.get(username="admin"))
+        horario = Horario.objects.get(periodo="2026-1")
+        horario.estado = Horario.Estado.PUBLICADO
+        horario.save(update_fields=["estado"])
+        sesion = horario.sesiones.first()
+        respuesta = self.client.post(
+            reverse("horarios:quitar_sesion", args=[sesion.pk]), follow=True)
+        self.assertContains(respuesta, "publicado")
+
+    def test_quitar_sesion_muestra_todos_los_errores(self):
+        # Review Focus: un ValidationError con lista no tiene `.message` -> AttributeError.
+        self.client.force_login(Usuario.objects.get(username="admin"))
+        sesion = Horario.objects.get(periodo="2026-1").sesiones.first()
+        with mock.patch.object(horarios, "quitar_sesion",
+                               side_effect=ValidationError(["Falta aula.",
+                                                            "Falta docente."])):
+            respuesta = self.client.post(
+                reverse("horarios:quitar_sesion", args=[sesion.pk]), follow=True)
+        self.assertContains(respuesta, "Falta aula.")
+        self.assertContains(respuesta, "Falta docente.")
+
+    def test_publicar_muestra_todos_los_errores(self):
+        self.client.force_login(Usuario.objects.get(username="admin"))
+        horario = Horario.objects.get(periodo="2026-1")
+        with mock.patch.object(horarios, "publicar",
+                               side_effect=ValidationError(["Sin sesiones.",
+                                                            "Sin docente."])):
+            respuesta = self.client.post(
+                reverse("horarios:publicar", args=[horario.pk]), follow=True)
+        self.assertContains(respuesta, "Sin sesiones.")
+        self.assertContains(respuesta, "Sin docente.")
+
+    def test_todas_las_rutas_principales_responden(self):
+        self.client.force_login(Usuario.objects.get(username="admin"))
+        for nombre in ["inicio", "panel_administrador", "panel_docente",
+                       "panel_estudiante", "horarios:lista", "notificaciones:bandeja",
+                       "conflictos:lista", "recursos:inicio", "recursos:materias",
+                       "recursos:aulas", "recursos:grupos"]:
+            with self.subTest(ruta=nombre):
+                self.assertIn(self.client.get(reverse(nombre)).status_code, (200, 302))

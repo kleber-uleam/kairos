@@ -74,7 +74,7 @@ def quitar_sesion_view(request, pk):
     try:
         horarios.quitar_sesion(sesion)
     except ValidationError as error:
-        messages.error(request, error.message)
+        messages.error(request, " ".join(error.messages))
     return redirect("horarios:detalle", pk=horario_pk)
 
 
@@ -85,7 +85,7 @@ def publicar_horario_view(request, pk):
         horarios.publicar(horario)
         messages.success(request, "Horario publicado.")
     except ValidationError as error:
-        messages.error(request, error.message)
+        messages.error(request, " ".join(error.messages))
     return redirect("horarios:detalle", pk=pk)
 
 
