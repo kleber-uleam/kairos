@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'apps.recursos',
     'apps.horarios',
     'apps.conflictos',
+    'apps.notificaciones',
     'apps.panel',
 ]
 
