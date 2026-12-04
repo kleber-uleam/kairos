@@ -1,7 +1,62 @@
-from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 
-# Create your models here.
+
 class Usuario(AbstractUser):
-    '''Modelo de usuario para Kairós. Pendiente de expansión'''
-    pass
+    """Clase base de todos los usuarios de Kairós."""
+
+    class Rol(models.TextChoices):
+        ESTUDIANTE = "estudiante", "Estudiante"
+        DOCENTE = "docente", "Docente"
+        ADMINISTRADOR = "administrador", "Administrador"
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        ACTIVA = "activa", "Activa"
+        BLOQUEADA = "bloqueada", "Bloqueada"
+
+    rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.ESTUDIANTE)
+    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
+
+    # Cada subclase redefine su comportamiento; aquí solo hay un valor por defecto.
+    def permisos_del_rol(self):
+        return []
+
+    def __str__(self):
+        return f"{self.username} ({self.get_rol_display()})"
+
+
+class Estudiante(Usuario):
+    carrera = models.CharField(max_length=100, blank=True)
+    semestre = models.PositiveSmallIntegerField(default=1)
+
+    def permisos_del_rol(self):
+        return ["ver_horario", "ver_materias"]
+
+
+class Docente(Usuario):
+    especialidad = models.CharField(max_length=100, blank=True)
+
+    def permisos_del_rol(self):
+        return ["ver_horario", "gestionar_disponibilidad"]
+
+
+class Administrador(Usuario):
+    cargo = models.CharField(max_length=100, blank=True)
+
+    def permisos_del_rol(self):
+        return ["ver_horario", "gestionar_usuarios", "gestionar_recursos"]
+
+
+class DisponibilidadDocente(models.Model):
+    DIAS = [(1, "Lunes"), (2, "Martes"), (3, "Miércoles"),
+            (4, "Jueves"), (5, "Viernes"), (6, "Sábado")]
+
+    docente = models.ForeignKey(Docente, on_delete=models.CASCADE,
+                                related_name="disponibilidades")
+    dia = models.PositiveSmallIntegerField(choices=DIAS)
+    hora_inicio = models.TimeField()
+    hora_fin = models.TimeField()
+
+    def __str__(self):
+        return f"{self.docente} - {self.get_dia_display()} {self.hora_inicio}-{self.hora_fin}"

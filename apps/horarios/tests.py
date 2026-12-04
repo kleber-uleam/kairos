@@ -59,7 +59,7 @@ class ReglasTest(BaseTest):
 
 class FabricaTest(TestCase):
     def test_fabrica_valida(self):
-        self.assertEqual(len(obtener_fabrica("virtual").crear_reglas()), 3)
+        self.assertEqual(len(obtener_fabrica("virtual").crear_reglas()), 4)
 
     def test_modalidad_invalida(self):
         with self.assertRaises(ValidationError):
@@ -104,14 +104,15 @@ class ClonarTest(BaseTest):
 
 
 class MediadorObserverTest(BaseTest):
-    def test_cruce_de_profesor_impide_publicar(self):
+    def test_cruce_de_profesor_se_rechaza_al_agregar(self):
         h = services.crear_horario(periodo="2027-1", nombre="Cruce")
         services.agregar_sesion(h, self.datos(inicio=(8, 0), fin=(10, 0)))
-        services.agregar_sesion(h, self.datos(inicio=(9, 0), fin=(11, 0)))
         with self.assertRaises(ValidationError):
-            horarios.publicar(h)
+            services.agregar_sesion(h, self.datos(inicio=(9, 0), fin=(11, 0)))
+        self.assertEqual(h.sesiones.count(), 1)
+        horarios.publicar(h)  # el mediador publica el horario sin cruces
         h.refresh_from_db()
-        self.assertEqual(h.estado, Horario.Estado.BORRADOR)
+        self.assertEqual(h.estado, Horario.Estado.PUBLICADO)
 
     def test_publicar_notifica_al_observador(self):
         contador = ContadorEventos()

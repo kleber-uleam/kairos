@@ -7,6 +7,15 @@ from .models import Horario
 
 logger = logging.getLogger(__name__)
 
+# NOTA PARA EL EQUIPO (coordinación de este archivo):
+# - Leones (horarios): HorarioEditable, HorasCoherentes, AulaObligatoria,
+#   EnlaceObligatorio y ReglaRegistrada (Decorator).
+# - Publio (conflictos): SinConflictos, que delega en
+#   apps.conflictos.services.detectar_conflictos.
+# Si necesitas agregar una regla nueva, deja aquí un comentario con el
+# nombre y su propósito antes de modificar el archivo, para que quien
+# descargue los cambios sepa qué se añadió y por qué.
+
 
 class ReglaAsignacion(ABC):
     """Contrato: toda regla recibe el horario y los datos de la sesión."""
@@ -46,6 +55,17 @@ class EnlaceObligatorio(ReglaAsignacion):
             )
 
 
+class SinConflictos(ReglaAsignacion):
+    """Regla de Publio (conflictos): rechaza sesiones que generan conflicto."""
+
+    def validar(self, horario, datos):
+        from apps.conflictos.services import detectar_conflictos
+
+        conflictos = detectar_conflictos(horario, datos)
+        if conflictos:
+            raise ValidationError(conflictos)
+
+
 class ReglaRegistrada(ReglaAsignacion):
     """Patrón Decorator: envuelve una regla y registra cuando rechaza."""
 
@@ -67,4 +87,4 @@ class ReglaRegistrada(ReglaAsignacion):
 
 
 # Lista de reglas que se aplican por defecto
-REGLAS_POR_DEFECTO = [HorarioEditable(), HorasCoherentes()]
+REGLAS_POR_DEFECTO = [HorarioEditable(), HorasCoherentes(), SinConflictos()]
