@@ -4,27 +4,11 @@ from django.db.models import Q
 
 from apps.horarios.models import SesionClase
 
-from .models import AulaLaboratorio, AulaTeorica, TipoAula
-
-# --------------------------------------------------------------------------
-# Fábrica de aulas: según el tipo crea la subclase correcta
-# --------------------------------------------------------------------------
-
-CLASES_AULA = {
-    TipoAula.TEORICA: AulaTeorica,
-    TipoAula.LABORATORIO: AulaLaboratorio,
-}
-
-
-def clase_aula(tipo):
-    try:
-        return CLASES_AULA[tipo]
-    except KeyError:
-        raise ValidationError(f"Tipo de aula no válido: {tipo}")
-
-
-def crear_aula(tipo, **datos):
-    return clase_aula(tipo).objects.create(**datos)
+from .patrones.fabrica_aulas import (  # noqa: F401
+    CLASES_AULA,
+    clase_aula,
+    crear_aula,
+)
 
 
 # --------------------------------------------------------------------------
