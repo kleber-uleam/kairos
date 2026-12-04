@@ -24,3 +24,6 @@ media/
 *.ini
 *.log
 *.err
+
+# Espacio de trabajo de ejecución de planes (scratch, no se versiona)
+.superpowers/
