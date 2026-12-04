@@ -4,8 +4,9 @@ __pycache__/
 *.pyc
 *.py[cod]
 
-# Base de datos local
+# Base de datos local o archivos de desarollo
 db.sqlite3
+docs/
 
 # Archivos multimedia generados localmente
 media/
