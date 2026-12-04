@@ -4,13 +4,17 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from datetime import time
+
 from apps.recursos.selectors import periodos
+from apps.usuarios.decoradores import rol_requerido
 from apps.usuarios.models import Estudiante
 
 from . import selectors
 from .facade import horarios
 from .forms import HorarioForm, SesionClaseForm
 from .models import Horario, SesionClase
+from .patrones.mediador_sesion import MediadorSesion
 from .presentacion import matriz
 from .services import DatosSesion
 
@@ -116,6 +120,36 @@ def consulta_view(request):
         "periodos": periodos(),
         "tipos": TIPOS_CONSULTA,
     })
+
+
+@rol_requerido("administrador")
+def mover_sesion_view(request, pk):
+    sesion = get_object_or_404(SesionClase, pk=pk)
+    mediador = MediadorSesion()
+    if request.method == "POST":
+        try:
+            mediador.mover(
+                sesion,
+                dia=int(request.POST.get("dia") or sesion.dia),
+                hora_inicio=_a_hora(request.POST.get("hora_inicio"), sesion.hora_inicio),
+                hora_fin=_a_hora(request.POST.get("hora_fin"), sesion.hora_fin),
+                aula=request.POST.get("aula") or sesion.aula,
+            )
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+        except ValueError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, "Sesión movida correctamente.")
+            return redirect("horarios:detalle", pk=sesion.horario_id)
+    return render(request, "horarios/mover_sesion.html", {
+        "sesion": sesion,
+        "alternativas": mediador.alternativas(sesion),
+    })
+
+
+def _a_hora(valor, defecto):
+    return time.fromisoformat(valor) if valor else defecto
 
 
 def _objetivo_consulta(tipo, valor):

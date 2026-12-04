@@ -1,13 +1,16 @@
 from datetime import time
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.recursos.models import GrupoEstudiante
+from apps.recursos.models import (AulaLaboratorio, AulaTeorica, GrupoEstudiante,
+                                  Materia, TipoAula)
 from apps.usuarios.models import Docente, Estudiante
 
 from .facade import horarios
 from .models import Horario, SesionClase
+from .patrones.mediador_sesion import MediadorSesion
 from .selectors import por_estudiante, por_profesor
 
 
@@ -84,3 +87,86 @@ class ConsultasTest(TestCase):
 
     def test_vista_consulta_sin_parametros_muestra_formulario(self):
         self.assertEqual(self.client.get(reverse("horarios:consulta")).status_code, 200)
+
+
+class MediadorTest(TestCase):
+    def setUp(self):
+        self.docente = Docente.objects.create_user(username="doc")
+        self.otro = Docente.objects.create_user(username="otro")
+        self.horario = Horario.objects.create(periodo="2026-2", nombre="Horario 2026-2")
+        self.materia = Materia.objects.create(
+            codigo="SD-601", nombre="Sistemas Distribuidos", semestre=6,
+            horas_semanales=4, tipo_aula=TipoAula.LABORATORIO)
+        self.grupo = GrupoEstudiante.objects.create(
+            periodo="2026-2", semestre=6, paralelo="a", cupo=40)
+        for indice in range(40):
+            self.grupo.estudiantes.add(Estudiante.objects.create_user(
+                username=f"est{indice}", semestre=6))
+        self.sesion = SesionClase.objects.create(
+            horario=self.horario, materia="Sistemas Distribuidos",
+            profesor=self.docente, grupo="6A", aula="LAB-1", dia=1,
+            hora_inicio=time(7), hora_fin=time(9))
+        SesionClase.objects.create(
+            horario=self.horario, materia="Sistemas Distribuidos",
+            profesor=self.docente, grupo="6A", aula="LAB-2", dia=1,
+            hora_inicio=time(9), hora_fin=time(11))
+        AulaLaboratorio.objects.create(codigo="LAB-CHICO", capacidad=40,
+                                       numero_equipos=10)
+        AulaTeorica.objects.create(codigo="AULA-TEORICA", capacidad=40)
+        AulaLaboratorio.objects.create(codigo="LAB-1", capacidad=40,
+                                       numero_equipos=40)
+        AulaLaboratorio.objects.create(codigo="AULA-OCUPADA", capacidad=40,
+                                       numero_equipos=30)
+        SesionClase.objects.create(
+            horario=self.horario, materia="Otra", profesor=self.otro,
+            grupo="7A", aula="AULA-OCUPADA", dia=1,
+            hora_inicio=time(7), hora_fin=time(9))
+
+    def test_mover_a_franja_libre_actualiza_la_sesion(self):
+        sesion = MediadorSesion().mover(self.sesion, dia=2, hora_inicio=time(10),
+                                        hora_fin=time(12))
+        self.assertEqual((sesion.dia, sesion.hora_inicio), (2, time(10)))
+
+    def test_mover_sobre_otra_sesion_falla(self):
+        with self.assertRaises(ValidationError):
+            MediadorSesion().mover(self.sesion, hora_inicio=time(9), hora_fin=time(11))
+
+    def test_mover_fuera_de_disponibilidad_del_docente_falla(self):
+        self.docente.agregar_disponibilidad(3, time(7), time(9))
+        with self.assertRaises(ValidationError) as error:
+            MediadorSesion().mover(self.sesion, dia=3, hora_inicio=time(15),
+                                   hora_fin=time(17))
+        self.assertIn("disponib", " ".join(error.exception.messages).lower())
+
+    def test_movimiento_sin_disponibilidad_declarada_se_permite(self):
+        # Review Focus 5
+        MediadorSesion().mover(self.sesion, dia=2, hora_inicio=time(10),
+                               hora_fin=time(12))
+        self.assertEqual(SesionClase.objects.get(pk=self.sesion.pk).dia, 2)
+
+    def test_mover_a_aula_de_capacidad_insuficiente_falla(self):
+        with self.assertRaises(ValidationError):
+            MediadorSesion().mover(self.sesion, aula="LAB-CHICO")   # 10 equipos, grupo de 40
+
+    def test_mover_a_aula_de_tipo_incorrecto_falla(self):
+        with self.assertRaises(ValidationError):
+            MediadorSesion().mover(self.sesion, aula="AULA-TEORICA")  # materia de laboratorio
+
+    def test_mover_sesion_con_aula_fuera_del_catalogo_no_falla(self):
+        # Review Focus 3
+        sesion = SesionClase.objects.create(
+            horario=self.horario, materia="Sistemas Distribuidos",
+            profesor=self.docente, grupo="6A", aula="101", dia=1,
+            hora_inicio=time(11), hora_fin=time(13))
+        MediadorSesion().mover(sesion, dia=2)
+        self.assertEqual(SesionClase.objects.get(pk=sesion.pk).dia, 2)
+
+    def test_alternativas_excluye_aulas_ocupadas(self):
+        codigos = [a["codigo"] for a in MediadorSesion().alternativas(self.sesion)]
+        self.assertNotIn("AULA-OCUPADA", codigos)
+
+    def test_mover_horario_publicado_falla(self):
+        self.horario.estado = Horario.Estado.PUBLICADO
+        self.horario.save()
+        with self.assertRaises(ValidationError):
+            MediadorSesion().mover(self.sesion, dia=2)
