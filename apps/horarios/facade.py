@@ -40,6 +40,7 @@ class HorarioFacade:
             "grupo": selectors.por_grupo,
             "aula": selectors.por_aula,
             "profesor": selectors.por_profesor,
+            "estudiante": selectors.por_estudiante,
         }
         if tipo not in consultas:
             raise ValueError(f"Tipo de consulta no válido: {tipo}")

@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.recursos.selectors import periodos
+from apps.usuarios.models import Estudiante
 
 from . import selectors
 from .facade import horarios
@@ -84,13 +85,48 @@ def publicar_horario_view(request, pk):
     return redirect("horarios:detalle", pk=pk)
 
 
-def consulta_view(request, tipo, valor):
-    try:
-        sesiones = horarios.consultar(tipo, valor)
-    except ValueError:
-        raise Http404("Tipo de consulta no válido")
-    return render(
-        request,
-        "horarios/consulta.html",
-        {"sesiones": sesiones, "tipo": tipo, "valor": valor},
-    )
+TIPOS_CONSULTA = [
+    ("aula", "Aula"),
+    ("profesor", "Docente"),
+    ("grupo", "Grupo"),
+    ("estudiante", "Estudiante"),
+]
+
+
+def consulta_view(request):
+    tipo = request.GET.get("tipo") or ""
+    valor = request.GET.get("valor") or ""
+    periodo = request.GET.get("periodo") or None
+    consultado = bool(tipo and valor)
+    sesiones = None
+    if consultado:
+        try:
+            sesiones = horarios.consultar(tipo, _objetivo_consulta(tipo, valor))
+        except ValueError:
+            raise Http404("Tipo de consulta no válido")
+        if periodo:
+            sesiones = sesiones.filter(horario__periodo=periodo)
+    return render(request, "horarios/consulta.html", {
+        "sesiones": sesiones,
+        "matriz": matriz(sesiones if sesiones is not None else []),
+        "consultado": consultado,
+        "tipo": tipo,
+        "valor": valor,
+        "periodo": periodo,
+        "periodos": periodos(),
+        "tipos": TIPOS_CONSULTA,
+    })
+
+
+def _objetivo_consulta(tipo, valor):
+    return _estudiante_por(valor) if tipo == "estudiante" else valor
+
+
+def _estudiante_por(valor):
+    consulta = Estudiante.objects.filter(username=valor)
+    if str(valor).isdigit():
+        consulta = consulta | Estudiante.objects.filter(pk=valor)
+    estudiante = consulta.first()
+    if estudiante is None:
+        raise Http404("Estudiante no encontrado")
+    return estudiante

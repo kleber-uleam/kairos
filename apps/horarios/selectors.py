@@ -20,8 +20,11 @@ def por_aula(aula):
     return _publicadas().filter(aula=aula)
 
 
-def por_profesor(profesor_id):
-    return _publicadas().filter(profesor_id=profesor_id)
+def por_profesor(valor):
+    """Sesiones del docente; acepta su id o su nombre de usuario."""
+    filtro = ({"profesor_id": valor} if str(valor).isdigit()
+              else {"profesor__username": valor})
+    return _publicadas().filter(**filtro)
 
 
 def listado(periodo=None):
