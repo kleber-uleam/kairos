@@ -6,8 +6,8 @@ from django.urls import reverse
 
 from apps.horarios.models import Horario, SesionClase
 from apps.horarios.presentacion import matriz
-from apps.panel.presentacion import resumen_docente
-from apps.recursos.models import Materia
+from apps.panel.presentacion import resumen_docente, resumen_estudiante
+from apps.recursos.models import GrupoEstudiante, Materia
 from apps.usuarios.models import Administrador, Docente, Estudiante
 
 
@@ -82,3 +82,40 @@ class MatrizTest(TestCase):
                                  materia="Compiladores", grupo="7A", aula="A-201")
         filas = matriz([sesion])
         self.assertIn("21:00 - 23:00", [f["etiqueta"] for f in filas])
+
+
+class PanelEstudianteTest(TestCase):
+    def setUp(self):
+        self.grupo = GrupoEstudiante.objects.create(
+            periodo="2026-2", semestre=6, paralelo="a", cupo=40)
+        for codigo, nombre, horas in (
+                ("SD-601", "Sistemas Distribuidos", 4),
+                ("ARQ-602", "Arquitectura de Software", 3)):
+            self.grupo.materias.add(Materia.objects.create(
+                codigo=codigo, nombre=nombre, semestre=6, horas_semanales=horas))
+        self.estudiante = Estudiante.objects.create_user(
+            username="est", password="x", semestre=6,
+            carrera="Ingeniería en Sistemas")
+        self.grupo.estudiantes.add(self.estudiante)
+        horario = Horario.objects.create(periodo="2026-2", nombre="Horario 2026-2",
+                                         estado=Horario.Estado.PUBLICADO)
+        SesionClase.objects.create(
+            horario=horario, materia="Sistemas Distribuidos",
+            profesor=Docente.objects.create_user(username="doc2"),
+            grupo="6A", aula="A-101", dia=1,
+            hora_inicio=time(7), hora_fin=time(9))
+
+    def test_resumen_suma_creditos_de_sus_materias(self):
+        self.assertEqual(resumen_estudiante(self.estudiante)["creditos"], 7)
+
+    def test_panel_muestra_las_sesiones_de_su_grupo(self):
+        self.client.force_login(self.estudiante)
+        respuesta = self.client.get(reverse("panel_estudiante"))
+        self.assertContains(respuesta, "Sistemas Distribuidos")
+
+    def test_panel_estudiante_sin_grupo_muestra_vacio(self):
+        # Review Focus 2
+        self.client.force_login(Estudiante.objects.create_user(username="solo"))
+        respuesta = self.client.get(reverse("panel_estudiante"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Aún no tienes un grupo")

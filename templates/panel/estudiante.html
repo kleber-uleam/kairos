@@ -16,11 +16,39 @@
 </header>
 
 <div class="panel-metricas">
-    {% include "components/_metrica.html" with etiqueta="Créditos / horas" valor="—" detalle="De 24" %}
-    {% include "components/_metrica.html" with etiqueta="Paralelo" valor="—" detalle="Grupo asignado" %}
-    {% include "components/_metrica.html" with etiqueta="Materias" valor="—" detalle="Inscritas" %}
-    {% include "components/_metrica.html" with etiqueta="Cruces" valor="—" detalle="En tu horario" tono="aviso" %}
+    {% include "components/_metrica.html" with etiqueta="Créditos / horas" valor=resumen.creditos detalle="De 24" %}
+    {% include "components/_metrica.html" with etiqueta="Paralelo" valor=resumen.paralelo detalle=resumen.carrera %}
+    {% include "components/_metrica.html" with etiqueta="Grupos" valor=resumen.grupos detalle="En el periodo activo" %}
+    {% include "components/_metrica.html" with etiqueta="Cruces" valor=resumen.cruces detalle="En tu horario" tono="aviso" %}
 </div>
 
-{% include "components/_vacio.html" with titulo="Aún no hay horario publicado" texto="Cuando tu grupo tenga un horario publicado verás aquí tus sesiones." %}
+{% if grupo %}
+<section class="panel-seccion">
+    <div class="barra-herramientas">
+        <h2 class="margen-0">Matriz de Clases</h2>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario boton--pequeno" href="{% url 'recursos:grupo_detalle' grupo.pk %}">Ver mi grupo</a>
+        </div>
+    </div>
+    {% include "components/_rejilla_semanal.html" %}
+</section>
+
+<section class="panel-seccion">
+    <h2 class="margen-0">Inscripción</h2>
+    {% if materias %}
+    <ul class="lista-simple">
+        {% for materia in materias %}
+        <li>{{ materia.codigo }} · {{ materia.nombre }} — {{ materia.horas_semanales }} h semanales</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="texto-muted">Tu grupo aún no tiene materias inscritas.</p>
+    {% endif %}
+    {% if disponibles %}
+    <p class="texto-muted">Hay {{ disponibles|length }} materia(s) disponible(s) por inscribir en tu grupo.</p>
+    {% endif %}
+</section>
+{% else %}
+{% include "components/_vacio.html" with titulo="Aún no tienes un grupo asignado en este periodo." texto="Cuando te matriculen en un grupo verás aquí tu horario, tus materias y tus créditos." %}
+{% endif %}
 {% endblock %}

@@ -23,5 +23,6 @@ def por_profesor(profesor_id):
 
 
 def por_estudiante(estudiante):
-    # Esto hara que cuando Lozada defina cómo se relaciona un estudiante con su grupo.
-    return por_grupo(estudiante.grupo)
+    """Sesiones de los grupos del estudiante (el grupo de la sesión es texto)."""
+    codigos = [grupo.codigo for grupo in estudiante.grupos.all()]
+    return _publicadas().filter(grupo__in=codigos)

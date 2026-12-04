@@ -3,6 +3,10 @@ from datetime import datetime
 from apps.conflictos.models import Conflicto
 from apps.conflictos.services import conflictos
 from apps.horarios.facade import horarios
+from apps.horarios.selectors import por_estudiante
+from apps.recursos.selectors import grupos_de
+
+CREDITOS_MAX = 24
 
 
 def _horas(sesiones) -> float:
@@ -15,7 +19,7 @@ def _horas(sesiones) -> float:
     return round(total, 2)
 
 
-def _conflictos_pendientes(sesiones) -> int:
+def conflictos_pendientes(sesiones) -> int:
     ids = {sesion.pk for sesion in sesiones}
     if not ids:
         return 0
@@ -35,5 +39,21 @@ def resumen_docente(docente, periodo=None) -> dict:
         "materias": len({sesion.materia for sesion in sesiones}),
         "grupos": len({sesion.grupo for sesion in sesiones}),
         "espacios": len({sesion.aula for sesion in sesiones}),
-        "conflictos": _conflictos_pendientes(sesiones),
+        "conflictos": conflictos_pendientes(sesiones),
+    }
+
+
+def resumen_estudiante(estudiante, periodo=None) -> dict:
+    """Métricas del estudiante: créditos/horas, paralelo, materias y cruces."""
+    grupos = list(grupos_de(estudiante, periodo))
+    sesiones = list(por_estudiante(estudiante))
+    materias = {materia for grupo in grupos for materia in grupo.materias.all()}
+    return {
+        "creditos": sum(materia.horas_semanales for materia in materias),
+        "creditos_max": CREDITOS_MAX,
+        "paralelo": grupos[0].codigo if grupos else "",
+        "carrera": estudiante.carrera,
+        "cruces": conflictos_pendientes(sesiones),
+        "espacios": len({sesion.aula for sesion in sesiones}),
+        "grupos": len(grupos),
     }
