@@ -1,20 +1,238 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 
+from apps.usuarios.models import Estudiante
 
-class Recurso(models.Model):
-    TIPOS = [
-        ("aula", "Aula"),
-        ("laboratorio", "Laboratorio"),
-        ("equipo", "Equipo"),
-        ("otro", "Otro"),
-    ]
 
+class TipoAula(models.TextChoices):
+    """Tipos de aula del sistema (enumeración)."""
+    TEORICA = "teorica", "Teórica"
+    LABORATORIO = "laboratorio", "Laboratorio"
+
+
+class Modalidad(models.TextChoices):
+    PRESENCIAL = "presencial", "Presencial"
+    VIRTUAL = "virtual", "Virtual"
+
+
+class Jornada(models.TextChoices):
+    MATUTINA = "matutina", "Matutina"
+    VESPERTINA = "vespertina", "Vespertina"
+
+
+# --------------------------------------------------------------------------
+# Materia
+# --------------------------------------------------------------------------
+
+class Materia(models.Model):
+    codigo = models.CharField("código", max_length=20, unique=True)
     nombre = models.CharField(max_length=100)
-    tipo = models.CharField(max_length=20, choices=TIPOS)
-    capacidad = models.PositiveIntegerField(default=1)
-    ubicacion = models.CharField(max_length=150, blank=True)
-    descripcion = models.TextField(blank=True)
-    disponible = models.BooleanField(default=True)
+    semestre = models.PositiveSmallIntegerField(default=1)
+    horas_semanales = models.PositiveSmallIntegerField(default=4)
+    modalidad = models.CharField(
+        max_length=10, choices=Modalidad.choices, default=Modalidad.PRESENCIAL
+    )
+    tipo_aula = models.CharField(
+        "tipo de aula requerida", max_length=15,
+        choices=TipoAula.choices, default=TipoAula.TEORICA,
+        help_text="Se ignora en materias virtuales.",
+    )
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["semestre", "nombre"]
+
+    def requiere_aula(self):
+        """Las materias virtuales no necesitan aula física."""
+        return self.modalidad == Modalidad.PRESENCIAL
+
+    def clean(self):
+        if self.semestre < 1:
+            raise ValidationError({"semestre": "El semestre debe ser mayor a 0."})
+        if self.horas_semanales < 1:
+            raise ValidationError(
+                {"horas_semanales": "La materia necesita al menos 1 hora semanal."}
+            )
 
     def __str__(self):
-        return f"{self.nombre} ({self.get_tipo_display()})"
+        return f"{self.codigo} - {self.nombre}"
+
+
+# --------------------------------------------------------------------------
+# Aulas: clase base + especializaciones (herencia y polimorfismo)
+# --------------------------------------------------------------------------
+
+class Aula(models.Model):
+    """Clase base de todos los espacios físicos."""
+
+    # Cada subclase fija su tipo (mismo criterio que Usuario.ROL_FIJO)
+    TIPO_FIJO = None
+
+    codigo = models.CharField("código", max_length=20, unique=True)
+    nombre = models.CharField(max_length=100, blank=True)
+    edificio = models.CharField(max_length=50, blank=True)
+    capacidad = models.PositiveSmallIntegerField(default=30)
+    tipo = models.CharField(
+        max_length=15, choices=TipoAula.choices, default=TipoAula.TEORICA
+    )
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["codigo"]
+
+    def save(self, *args, **kwargs):
+        if self.TIPO_FIJO:
+            self.tipo = self.TIPO_FIJO
+        super().save(*args, **kwargs)
+
+    def especializado(self):
+        """Devuelve la instancia hija (AulaTeorica o AulaLaboratorio)."""
+        if type(self) is not Aula:
+            return self
+        relacion = {
+            TipoAula.TEORICA: "aulateorica",
+            TipoAula.LABORATORIO: "aulalaboratorio",
+        }.get(self.tipo)
+        return getattr(self, relacion, self) if relacion else self
+
+    # --- Métodos que cada subclase puede redefinir (polimorfismo) ---
+
+    def capacidad_efectiva(self):
+        """Cuántos estudiantes caben realmente."""
+        return self.capacidad
+
+    def admite(self, materia):
+        """¿Se puede dictar esta materia en el aula?"""
+        return materia.requiere_aula() and materia.tipo_aula == self.tipo
+
+    def puede_recibir(self, grupo):
+        return grupo.numero_estudiantes() <= self.capacidad_efectiva()
+
+    def describir(self):
+        return f"Aula {self.codigo} ({self.capacidad} puestos)"
+
+    def __str__(self):
+        return self.codigo
+
+
+class AulaTeorica(Aula):
+    TIPO_FIJO = TipoAula.TEORICA
+    tiene_proyector = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "aula teórica"
+        verbose_name_plural = "aulas teóricas"
+
+    def describir(self):
+        extra = "con proyector" if self.tiene_proyector else "sin proyector"
+        return f"Aula teórica {self.codigo} ({self.capacidad} puestos, {extra})"
+
+
+class AulaLaboratorio(Aula):
+    TIPO_FIJO = TipoAula.LABORATORIO
+    numero_equipos = models.PositiveSmallIntegerField("número de equipos", default=20)
+    especialidad = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        verbose_name = "aula de laboratorio"
+        verbose_name_plural = "aulas de laboratorio"
+
+    def capacidad_efectiva(self):
+        # En un laboratorio el límite real es el número de equipos.
+        return min(self.capacidad, self.numero_equipos)
+
+    def describir(self):
+        especialidad = f" de {self.especialidad}" if self.especialidad else ""
+        return (f"Laboratorio{especialidad} {self.codigo} "
+                f"({self.numero_equipos} equipos)")
+
+
+# --------------------------------------------------------------------------
+# Grupo de estudiantes (paralelo) + matrícula
+# --------------------------------------------------------------------------
+
+class GrupoEstudiante(models.Model):
+    """Paralelo de un semestre en un periodo. Implementa GestionaMatricula."""
+
+    periodo = models.CharField(max_length=20)
+    semestre = models.PositiveSmallIntegerField(default=1)
+    paralelo = models.CharField(max_length=5)
+    jornada = models.CharField(
+        max_length=10, choices=Jornada.choices, default=Jornada.MATUTINA
+    )
+    cupo = models.PositiveSmallIntegerField(default=35)
+    estudiantes = models.ManyToManyField(
+        Estudiante, related_name="grupos", blank=True
+    )
+    materias = models.ManyToManyField(Materia, related_name="grupos", blank=True)
+
+    class Meta:
+        ordering = ["periodo", "semestre", "paralelo"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["periodo", "semestre", "paralelo"],
+                name="grupo_periodo_semestre_paralelo_unico",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        self.paralelo = self.paralelo.strip().upper()
+        super().save(*args, **kwargs)
+
+    @property
+    def codigo(self):
+        """Texto que se usa como 'grupo' en las sesiones del horario (p. ej. 3A)."""
+        return f"{self.semestre}{self.paralelo}"
+
+    def numero_estudiantes(self):
+        return self.estudiantes.count()
+
+    def cupos_disponibles(self):
+        return max(self.cupo - self.numero_estudiantes(), 0)
+
+    # --- Matrícula ---
+
+    def integrar(self, estudiante):
+        """Agrega un estudiante al grupo validando las reglas de matrícula."""
+        if self.estudiantes.filter(pk=estudiante.pk).exists():
+            raise ValidationError(f"{estudiante.username} ya pertenece a este grupo.")
+        if estudiante.semestre != self.semestre:
+            raise ValidationError(
+                f"{estudiante.username} cursa el semestre {estudiante.semestre}, "
+                f"no el {self.semestre}."
+            )
+        otro = (estudiante.grupos.filter(periodo=self.periodo)
+                .exclude(pk=self.pk).first())
+        if otro:
+            raise ValidationError(
+                f"{estudiante.username} ya está en el grupo {otro.codigo} "
+                f"del periodo {self.periodo}."
+            )
+        if self.cupos_disponibles() == 0:
+            raise ValidationError(f"El grupo {self.codigo} no tiene cupos.")
+        self.estudiantes.add(estudiante)
+
+    def retirar(self, estudiante):
+        """Quita un estudiante del grupo."""
+        if not self.estudiantes.filter(pk=estudiante.pk).exists():
+            raise ValidationError(f"{estudiante.username} no pertenece a este grupo.")
+        self.estudiantes.remove(estudiante)
+
+    def inscribir(self, materia):
+        """Inscribe al grupo completo en una materia."""
+        if not materia.activa:
+            raise ValidationError(f"La materia {materia.codigo} está inactiva.")
+        if materia.semestre != self.semestre:
+            raise ValidationError(
+                f"{materia.codigo} es de semestre {materia.semestre}; "
+                f"el grupo es de semestre {self.semestre}."
+            )
+        if self.materias.filter(pk=materia.pk).exists():
+            raise ValidationError(f"El grupo ya está inscrito en {materia.codigo}.")
+        self.materias.add(materia)
+
+    def horas_semanales(self):
+        return sum(m.horas_semanales for m in self.materias.all())
+
+    def __str__(self):
+        return f"{self.codigo} ({self.periodo})"
