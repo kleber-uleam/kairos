@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
 from datetime import time
@@ -23,6 +24,7 @@ from .presentacion import matriz
 from .services import DatosSesion
 
 
+@login_required
 def lista_view(request):
     periodo = request.GET.get("periodo") or None
     return render(request, "horarios/lista.html", {
@@ -32,6 +34,7 @@ def lista_view(request):
     })
 
 
+@login_required
 def rejilla_view(request, pk):
     horario = get_object_or_404(Horario, pk=pk)
     return render(request, "horarios/rejilla.html", {
@@ -40,6 +43,7 @@ def rejilla_view(request, pk):
     })
 
 
+@rol_requerido("administrador")
 def crear_horario_view(request):
     form = HorarioForm(request.POST or None)
     if form.is_valid():
@@ -48,6 +52,7 @@ def crear_horario_view(request):
     return render(request, "horarios/crear.html", {"form": form})
 
 
+@login_required
 def detalle_horario_view(request, pk):
     horario = get_object_or_404(Horario, pk=pk)
     return render(
@@ -57,6 +62,7 @@ def detalle_horario_view(request, pk):
     )
 
 
+@rol_requerido("administrador")
 def agregar_sesion_view(request, pk):
     horario = get_object_or_404(Horario, pk=pk)
     form = SesionClaseForm(request.POST or None)
@@ -71,6 +77,7 @@ def agregar_sesion_view(request, pk):
     )
 
 
+@rol_requerido("administrador")
 @require_POST
 def quitar_sesion_view(request, pk):
     sesion = get_object_or_404(SesionClase, pk=pk)
@@ -82,6 +89,7 @@ def quitar_sesion_view(request, pk):
     return redirect("horarios:detalle", pk=horario_pk)
 
 
+@rol_requerido("administrador")
 @require_POST
 def publicar_horario_view(request, pk):
     horario = get_object_or_404(Horario, pk=pk)
@@ -107,6 +115,7 @@ TIPOS_CONSULTA = [
 ]
 
 
+@login_required
 def consulta_view(request):
     tipo = request.GET.get("tipo") or ""
     valor = request.GET.get("valor") or ""

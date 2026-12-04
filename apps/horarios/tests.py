@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from apps.recursos.models import (AulaLaboratorio, AulaTeorica, GrupoEstudiante,
                                   Materia, TipoAula)
-from apps.usuarios.models import Docente, Estudiante
+from apps.usuarios.models import Administrador, Docente, Estudiante
 
 from .facade import horarios
 from .models import Horario, SesionClase
@@ -49,9 +49,11 @@ class SelectoresTest(BaseHorario):
 
 class VistasHorarioTest(BaseHorario):
     def test_lista_carga(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
         self.assertEqual(self.client.get(reverse("horarios:lista")).status_code, 200)
 
     def test_rejilla_muestra_materias(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
         respuesta = self.client.get(reverse("horarios:rejilla", args=[self.horario.pk]))
         self.assertContains(respuesta, "Programación OO")
 
@@ -83,11 +85,13 @@ class ConsultasTest(TestCase):
             horarios.consultar("docentes", "x")
 
     def test_vista_consulta_filtra_por_grupo(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
         respuesta = self.client.get(reverse("horarios:consulta"),
                                     {"tipo": "grupo", "valor": "3A"})
         self.assertContains(respuesta, "Programación OO")
 
     def test_vista_consulta_sin_parametros_muestra_formulario(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
         self.assertEqual(self.client.get(reverse("horarios:consulta")).status_code, 200)
 
 

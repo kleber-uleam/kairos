@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
 from apps.notificaciones.eventos import publicar
@@ -37,6 +38,7 @@ def login_view(request):
     return render(request, "usuarios/login.html", {"form": form})
 
 
+@login_required
 @require_POST
 def logout_view(request):
     logout(request)

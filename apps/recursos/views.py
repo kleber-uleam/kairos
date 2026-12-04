@@ -2,8 +2,10 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
+from apps.usuarios.decoradores import rol_requerido
 from apps.usuarios.models import Estudiante
 
 from . import selectors
@@ -40,6 +42,7 @@ def _eliminar(request, objeto, volver):
     return redirect(volver)
 
 
+@login_required
 def inicio_view(request):
     return render(request, "recursos/inicio.html", {"resumen": selectors.resumen()})
 
@@ -48,6 +51,7 @@ def inicio_view(request):
 # Materias
 # --------------------------------------------------------------------------
 
+@login_required
 def materias_view(request):
     semestre = request.GET.get("semestre") or None
     return render(request, "recursos/materias.html", {
@@ -56,12 +60,14 @@ def materias_view(request):
     })
 
 
+@rol_requerido("administrador")
 def crear_materia_view(request):
     return _formulario(request, MateriaForm(request.POST or None),
                        titulo="Nueva materia", volver="recursos:materias",
                        exito="Materia {objeto} creada.")
 
 
+@rol_requerido("administrador")
 def editar_materia_view(request, pk):
     materia = get_object_or_404(Materia, pk=pk)
     return _formulario(request, MateriaForm(request.POST or None, instance=materia),
@@ -69,6 +75,7 @@ def editar_materia_view(request, pk):
                        exito="Materia {objeto} actualizada.")
 
 
+@rol_requerido("administrador")
 @require_POST
 def eliminar_materia_view(request, pk):
     return _eliminar(request, get_object_or_404(Materia, pk=pk), "recursos:materias")
@@ -78,6 +85,7 @@ def eliminar_materia_view(request, pk):
 # Aulas
 # --------------------------------------------------------------------------
 
+@login_required
 def aulas_view(request):
     tipo = request.GET.get("tipo") or None
     return render(request, "recursos/aulas.html", {
@@ -87,6 +95,7 @@ def aulas_view(request):
     })
 
 
+@rol_requerido("administrador")
 def crear_aula_view(request, tipo):
     if tipo not in FORMULARIOS_AULA:
         raise Http404("Tipo de aula no válido")
@@ -96,6 +105,7 @@ def crear_aula_view(request, tipo):
                        volver="recursos:aulas", exito="Aula {objeto} creada.")
 
 
+@rol_requerido("administrador")
 def editar_aula_view(request, pk):
     aula = get_object_or_404(Aula, pk=pk).especializado()
     form = FORMULARIOS_AULA[aula.tipo](request.POST or None, instance=aula)
@@ -103,6 +113,7 @@ def editar_aula_view(request, pk):
                        volver="recursos:aulas", exito="Aula {objeto} actualizada.")
 
 
+@rol_requerido("administrador")
 @require_POST
 def eliminar_aula_view(request, pk):
     return _eliminar(request, get_object_or_404(Aula, pk=pk).especializado(),
@@ -113,6 +124,7 @@ def eliminar_aula_view(request, pk):
 # Grupos
 # --------------------------------------------------------------------------
 
+@login_required
 def grupos_view(request):
     periodo = request.GET.get("periodo") or None
     return render(request, "recursos/grupos.html", {
@@ -122,12 +134,14 @@ def grupos_view(request):
     })
 
 
+@rol_requerido("administrador")
 def crear_grupo_view(request):
     return _formulario(request, GrupoEstudianteForm(request.POST or None),
                        titulo="Nuevo grupo", volver="recursos:grupos",
                        exito="Grupo {objeto} creado.")
 
 
+@rol_requerido("administrador")
 def editar_grupo_view(request, pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
     return _formulario(request, GrupoEstudianteForm(request.POST or None, instance=grupo),
@@ -135,6 +149,7 @@ def editar_grupo_view(request, pk):
                        exito="Grupo {objeto} actualizado.")
 
 
+@rol_requerido("administrador")
 @require_POST
 def eliminar_grupo_view(request, pk):
     return _eliminar(request, get_object_or_404(GrupoEstudiante, pk=pk),
@@ -145,6 +160,7 @@ def eliminar_grupo_view(request, pk):
 # Matrícula
 # --------------------------------------------------------------------------
 
+@login_required
 def detalle_grupo_view(request, pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
     return render(request, "recursos/grupo_detalle.html", {
@@ -167,6 +183,7 @@ def _accion_matricula(request, grupo, accion, *args, exito):
     return redirect("recursos:grupo_detalle", pk=grupo.pk)
 
 
+@rol_requerido("administrador")
 @require_POST
 def integrar_view(request, pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
@@ -180,6 +197,7 @@ def integrar_view(request, pk):
                              exito=f"{estudiante.username} integrado al grupo.")
 
 
+@rol_requerido("administrador")
 @require_POST
 def retirar_view(request, pk, estudiante_pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
@@ -188,6 +206,7 @@ def retirar_view(request, pk, estudiante_pk):
                              exito=f"{estudiante.username} retirado del grupo.")
 
 
+@rol_requerido("administrador")
 @require_POST
 def inscribir_grupo_view(request, pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
@@ -201,6 +220,7 @@ def inscribir_grupo_view(request, pk):
                              exito=f"Grupo inscrito en {len(materias)} materia(s).")
 
 
+@rol_requerido("administrador")
 @require_POST
 def desinscribir_grupo_view(request, pk, materia_pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
@@ -213,6 +233,7 @@ def desinscribir_grupo_view(request, pk, materia_pk):
 # Reportes
 # --------------------------------------------------------------------------
 
+@rol_requerido("administrador")
 def reporte_view(request, tipo):
     filtros = {}
     periodo = request.GET.get("periodo") or None
