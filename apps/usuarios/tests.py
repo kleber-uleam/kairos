@@ -1,8 +1,12 @@
+from datetime import time
+
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
+
+from apps.notificaciones.models import Notificacion
 
 from .decoradores import rol_requerido
 from .models import Administrador, Docente, Estudiante, Usuario
@@ -68,3 +72,32 @@ class GuardaRolTest(TestCase):
             username="root", password="x", email="root@uleam.edu.ec"))
         respuesta = self.client.get(reverse("panel_docente"))
         self.assertEqual(respuesta.status_code, 302)
+
+
+class DisponibilidadTest(TestCase):
+    def setUp(self):
+        self.docente = Docente.objects.create_user(username="doc", password="secreta123")
+        self.client.force_login(self.docente)
+
+    def test_declarar_franja_la_crea_y_notifica(self):
+        respuesta = self.client.post(reverse("usuarios:disponibilidad"),
+            {"dia": 1, "hora_inicio": "07:00", "hora_fin": "10:00"})
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(self.docente.disponibilidades.count(), 1)
+        self.assertTrue(Notificacion.objects.filter(tipo="disponibilidad").exists())
+
+    def test_franja_solapada_no_se_crea(self):
+        self.docente.agregar_disponibilidad(1, time(7), time(10))
+        respuesta = self.client.post(reverse("usuarios:disponibilidad"),
+            {"dia": 1, "hora_inicio": "09:00", "hora_fin": "11:00"}, follow=True)
+        self.assertEqual(self.docente.disponibilidades.count(), 1)
+        self.assertContains(respuesta, "solapa")
+
+    def test_eliminar_franja(self):
+        franja = self.docente.agregar_disponibilidad(2, time(8), time(10))
+        self.client.post(reverse("usuarios:eliminar_disponibilidad", args=[franja.pk]))
+        self.assertFalse(self.docente.disponibilidades.exists())
+
+    def test_estudiante_no_puede_declarar(self):
+        self.client.force_login(Estudiante.objects.create_user(username="est"))
+        self.assertEqual(self.client.get(reverse("usuarios:disponibilidad")).status_code, 302)

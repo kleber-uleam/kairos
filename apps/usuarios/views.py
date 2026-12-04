@@ -1,9 +1,17 @@
 from django.contrib import messages
 from django.contrib.auth import logout
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from apps.notificaciones.eventos import publicar
+from apps.notificaciones.models import Notificacion
+from apps.notificaciones.patrones.observer import Evento
+
+from .builders.disponibilidad import DisponibilidadBuilder
+from .decoradores import rol_requerido, usuario_actual
 from .forms import LoginForm, RegistroForm
+from .models import Administrador, DisponibilidadDocente, Usuario
 from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
 
@@ -51,3 +59,61 @@ def registro_view(request):
             messages.success(request, "Tu cuenta fue creada. Ya puedes iniciar sesión.")
             return redirect("usuarios:login")
     return render(request, "usuarios/registro.html", {"form": form})
+
+
+# --------------------------------------------------------------------------
+# Disponibilidad del docente
+# --------------------------------------------------------------------------
+
+@rol_requerido("docente")
+def disponibilidad_view(request):
+    docente = usuario_actual(request)
+    if request.method == "POST":
+        return _declarar_disponibilidad(request, docente)
+    return render(request, "usuarios/disponibilidad.html", {
+        "franjas": docente.disponibilidades.order_by("dia", "hora_inicio"),
+        "dias": DisponibilidadDocente.DIAS,
+    })
+
+
+@rol_requerido("docente")
+@require_POST
+def eliminar_disponibilidad_view(request, pk):
+    franja = get_object_or_404(usuario_actual(request).disponibilidades, pk=pk)
+    franja.delete()
+    messages.success(request, "Franja de disponibilidad eliminada.")
+    return redirect("usuarios:disponibilidad")
+
+
+def _declarar_disponibilidad(request, docente):
+    dia = request.POST.get("dia", "")
+    inicio = request.POST.get("hora_inicio", "")
+    fin = request.POST.get("hora_fin", "")
+    try:
+        DisponibilidadBuilder(docente).dia(int(dia)).franja(inicio, fin).build()
+    except (TypeError, ValueError) as error:
+        messages.error(request, str(error) or "Revisa el día y la franja.")
+        return redirect("usuarios:disponibilidad")
+
+    publicar(Evento(
+        tipo=Notificacion.Tipo.DISPONIBILIDAD,
+        titulo="Nueva disponibilidad declarada",
+        mensaje=(
+            f"{docente.get_full_name() or docente.username} declaró "
+            f"{_nombre_dia(dia)} {inicio}-{fin}."
+        ),
+        url=reverse("panel_administrador"),
+        destinatarios=_avisados_de_disponibilidad(docente),
+    ))
+    messages.success(request, "Disponibilidad declarada.")
+    return redirect("usuarios:disponibilidad")
+
+
+def _nombre_dia(dia):
+    return dict(DisponibilidadDocente.DIAS).get(int(dia), dia)
+
+
+def _avisados_de_disponibilidad(docente):
+    """Administradores activos; el propio docente recibe copia de su cambio."""
+    administradores = Administrador.objects.filter(estado=Usuario.Estado.ACTIVA)
+    return (docente, *administradores)

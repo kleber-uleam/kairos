@@ -23,8 +23,8 @@
                   aria-disabled="true">Conflictos</span>
         </li>
         <li>
-            <span class="panel-nav__enlace panel-nav__enlace--inactivo"
-                  aria-disabled="true">Disponibilidad</span>
+            <a class="panel-nav__enlace" href="{% url 'usuarios:disponibilidad' %}"
+               {% if seccion == "disponibilidad" %}aria-current="page"{% endif %}>Disponibilidad</a>
         </li>
         <li>
             <a class="panel-nav__enlace" href="{% url 'recursos:grupos' %}"
