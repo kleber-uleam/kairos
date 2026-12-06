@@ -7,6 +7,14 @@
    Modalidad: {{ horario.get_modalidad_display }} |
    Estado: <strong>{{ horario.get_estado_display }}</strong></p>
 
+{% if horario.estado == "publicado" %}
+<p>Descargar:
+    <a href="{% url 'horarios:exportar' horario.pk %}?formato=csv">CSV</a> ·
+    <a href="{% url 'horarios:exportar' horario.pk %}?formato=json">JSON</a> ·
+    <a href="{% url 'horarios:exportar' horario.pk %}?formato=txt">Texto</a>
+</p>
+{% endif %}
+
 {% if horario.estado == "borrador" %}
     <p><a href="{% url 'horarios:agregar_sesion' horario.pk %}">+ Agregar sesión</a></p>
 {% endif %}
