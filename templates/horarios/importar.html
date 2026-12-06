@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Importar horario · Kairós{% endblock %}
+
+{% block contenido %}
+<h1>Importar horario desde archivo</h1>
+<p>Columnas o claves: asignatura, docente (username), paralelo, espacio, dia, desde (HH:MM), hasta (HH:MM).</p>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Importar</button>
+</form>
+{% endblock %}
