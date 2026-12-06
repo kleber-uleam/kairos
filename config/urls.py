@@ -25,5 +25,6 @@ urlpatterns = [
     path('recursos/', include('apps.recursos.urls')),
     path('horarios/', include('apps.horarios.urls')),
     path('conflictos/', include('apps.conflictos.urls')),
+    path('notificaciones/', include('apps.notificaciones.urls')),
     path('', include('apps.panel.urls')),
 ]

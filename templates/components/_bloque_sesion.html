@@ -1,0 +1,5 @@
+<div class="bloque{% if conflicto %} bloque--conflicto{% else %} bloque--ocupado{% endif %}">
+    <span class="bloque__codigo">{{ sesion.materia }}</span>
+    <span class="bloque__grupo">{{ sesion.grupo }} · {{ sesion.aula }}</span>
+    <span class="bloque__hora">{{ sesion.hora_inicio|time:"H:i" }}–{{ sesion.hora_fin|time:"H:i" }}</span>
+</div>

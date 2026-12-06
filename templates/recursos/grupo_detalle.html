@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block titulo %}Grupo {{ grupo.codigo }} · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="seccion__cabecera">
+        <h1>Grupo {{ grupo.codigo }}</h1>
+        <p class="texto-muted">
+            Periodo {{ grupo.periodo }} · Jornada {{ grupo.get_jornada_display|lower }} ·
+            {{ estudiantes|length }} de {{ grupo.cupo }} estudiantes ·
+            {{ grupo.horas_semanales }} h semanales
+        </p>
+    </div>
+
+    <div class="rejilla">
+        <article class="tarjeta col-4 col-6">
+            <h2 class="tarjeta__titulo">Estudiantes</h2>
+
+            {% if form_integrar.fields.estudiante.queryset.exists %}
+            <form method="post" action="{% url 'recursos:integrar' grupo.pk %}" class="barra-herramientas margen-abajo">
+                {% csrf_token %}
+                <label class="sr-solo" for="{{ form_integrar.estudiante.id_for_label }}">Estudiante</label>
+                {{ form_integrar.estudiante }}
+                <button type="submit" class="boton boton--primario">Integrar</button>
+            </form>
+            {% else %}
+            <p class="ayuda">No hay estudiantes de semestre {{ grupo.semestre }} sin grupo en este periodo.</p>
+            {% endif %}
+
+            <div class="tabla-envoltura">
+                <table>
+                    <thead><tr><th>Usuario</th><th>Nombre</th><th></th></tr></thead>
+                    <tbody>
+                        {% for estudiante in estudiantes %}
+                        <tr>
+                            <td>{{ estudiante.username }}</td>
+                            <td>{{ estudiante.get_full_name|default:"—" }}</td>
+                            <td>
+                                <form method="post" action="{% url 'recursos:retirar' grupo.pk estudiante.pk %}" data-confirmar="¿Retirar a {{ estudiante.username }} del grupo?">
+                                    {% csrf_token %}
+                                    <button type="submit" class="boton boton--peligro boton--pequeno">Retirar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3">El grupo aún no tiene estudiantes.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="tarjeta col-4 col-6">
+            <h2 class="tarjeta__titulo">Materias inscritas</h2>
+
+            {% if form_inscribir.fields.materias.queryset.exists %}
+            <form method="post" action="{% url 'recursos:inscribir_grupo' grupo.pk %}" class="margen-abajo">
+                {% csrf_token %}
+                <fieldset class="campo">
+                    <legend class="etiqueta">Inscribir al grupo en:</legend>
+                    {{ form_inscribir.materias }}
+                </fieldset>
+                <button type="submit" class="boton boton--primario">Inscribir grupo</button>
+            </form>
+            {% else %}
+            <p class="ayuda">No hay más materias activas de semestre {{ grupo.semestre }} para inscribir.</p>
+            {% endif %}
+
+            <div class="tabla-envoltura">
+                <table>
+                    <thead><tr><th>Código</th><th>Materia</th><th class="numero">Horas</th><th></th></tr></thead>
+                    <tbody>
+                        {% for materia in materias %}
+                        <tr>
+                            <td>{{ materia.codigo }}</td>
+                            <td>{{ materia.nombre }}</td>
+                            <td class="numero">{{ materia.horas_semanales }}</td>
+                            <td>
+                                <form method="post" action="{% url 'recursos:desinscribir_grupo' grupo.pk materia.pk %}" data-confirmar="¿Quitar {{ materia.codigo }} del grupo?">
+                                    {% csrf_token %}
+                                    <button type="submit" class="boton boton--peligro boton--pequeno">Quitar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4">El grupo no está inscrito en ninguna materia.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+</section>
+{% endblock %}

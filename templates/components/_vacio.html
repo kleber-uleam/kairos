@@ -1,0 +1,5 @@
+<div class="vacio" role="status">
+    {% if titulo %}<p class="vacio__titulo">{{ titulo }}</p>{% endif %}
+    <p class="vacio__texto">{{ texto }}</p>
+    {% if accion_url %}<a class="boton boton--secundario boton--pequeno" href="{{ accion_url }}">{{ accion_texto }}</a>{% endif %}
+</div>

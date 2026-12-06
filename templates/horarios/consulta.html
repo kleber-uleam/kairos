@@ -1,30 +1,76 @@
 {% extends "base.html" %}
-{% block titulo %}Consulta por {{ tipo }} · Kairós{% endblock %}
+{% block titulo %}Consultar horario · Kairós{% endblock %}
 
 {% block contenido %}
-<h1>Horario por {{ tipo }}: {{ valor }}</h1>
+<section class="seccion">
+    <h1>Consultar horario</h1>
+    <p class="texto-muted">Filtra las sesiones publicadas por aula, docente, grupo o estudiante.</p>
 
-<table>
-    <thead>
-        <tr>
-            <th>Materia</th><th>Profesor</th><th>Grupo</th><th>Aula</th>
-            <th>Día</th><th>Inicio</th><th>Fin</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for sesion in sesiones %}
-        <tr>
-            <td>{{ sesion.materia }}</td>
-            <td>{{ sesion.profesor }}</td>
-            <td>{{ sesion.grupo }}</td>
-            <td>{{ sesion.aula }}</td>
-            <td>{{ sesion.get_dia_display }}</td>
-            <td>{{ sesion.hora_inicio|time:"H:i" }}</td>
-            <td>{{ sesion.hora_fin|time:"H:i" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="7">No hay sesiones publicadas para esta consulta.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+    <form method="get" class="barra-herramientas tarjeta">
+        <div class="campo">
+            <label class="etiqueta" for="tipo">Consultar por</label>
+            <select id="tipo" name="tipo" required>
+                <option value="">Selecciona un criterio</option>
+                {% for valor_tipo, nombre_tipo in tipos %}
+                <option value="{{ valor_tipo }}"{% if valor_tipo == tipo %} selected{% endif %}>{{ nombre_tipo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="campo">
+            <label class="etiqueta" for="valor">Valor</label>
+            <input type="text" id="valor" name="valor" value="{{ valor }}"
+                   placeholder="Código de aula, usuario, grupo o estudiante" required>
+        </div>
+        <div class="campo">
+            <label class="etiqueta" for="periodo">Periodo</label>
+            <select id="periodo" name="periodo">
+                <option value="">Todos</option>
+                {% for opcion in periodos %}
+                <option value="{{ opcion }}"{% if opcion == periodo %} selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="campo">
+            <button type="submit" class="boton boton--primario">Consultar</button>
+        </div>
+    </form>
+
+    {% if consultado %}
+    <div class="margen-arriba">
+        <h2 class="margen-0">Matriz de Clases</h2>
+        {% include "components/_rejilla_semanal.html" %}
+    </div>
+
+    <div class="tabla-envoltura margen-arriba">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Materia</th>
+                    <th scope="col">Docente</th>
+                    <th scope="col">Grupo</th>
+                    <th scope="col">Aula</th>
+                    <th scope="col">Día</th>
+                    <th scope="col">Inicio</th>
+                    <th scope="col">Fin</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sesion in sesiones %}
+                <tr>
+                    <td>{{ sesion.materia }}</td>
+                    <td>{{ sesion.profesor }}</td>
+                    <td>{{ sesion.grupo }}</td>
+                    <td>{{ sesion.aula }}</td>
+                    <td>{{ sesion.get_dia_display }}</td>
+                    <td>{{ sesion.hora_inicio|time:"H:i" }}</td>
+                    <td>{{ sesion.hora_fin|time:"H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No hay sesiones publicadas para esta consulta.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
 {% endblock %}

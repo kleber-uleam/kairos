@@ -1,0 +1,51 @@
+{% extends "components/_shell.html" %}
+{% block titulo %}Mi docencia · Kairós{% endblock %}
+
+{% block lateral %}
+{% include "components/_sidebar.html" with seccion="disponibilidad" rol="docente" %}
+{% endblock %}
+
+{% block superior %}
+{% include "components/_topbar.html" %}
+{% endblock %}
+
+{% block panel %}
+<header class="panel-cabecera">
+    <h1 class="margen-0">Mi docencia</h1>
+    <p class="texto-muted margen-0">Tus horas asignadas, disponibilidad y rejilla semanal.</p>
+</header>
+
+<div class="panel-metricas">
+    {% include "components/_metrica.html" with etiqueta="Horas asignadas" valor=resumen.horas_asignadas detalle="En el periodo activo" %}
+    {% include "components/_metrica.html" with etiqueta="Horas preferentes" valor=resumen.horas_preferentes detalle="Según tu disponibilidad" %}
+    {% include "components/_metrica.html" with etiqueta="Materias" valor=resumen.materias detalle="A tu cargo" %}
+    {% include "components/_metrica.html" with etiqueta="Conflictos" valor=resumen.conflictos detalle="En tus sesiones" tono="aviso" %}
+</div>
+
+{% if sesiones %}
+<section class="panel-seccion">
+    <div class="barra-herramientas">
+        <h2 class="margen-0">Matriz de Clases</h2>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario boton--pequeno" href="{% url 'usuarios:disponibilidad' %}">Gestionar disponibilidad</a>
+        </div>
+    </div>
+    {% include "components/_rejilla_semanal.html" %}
+</section>
+{% else %}
+{% include "components/_vacio.html" with titulo="Aún no hay sesiones asignadas" texto="Cuando te asignen materias en un horario publicado verás aquí tu rejilla semanal." %}
+{% endif %}
+
+<section class="panel-seccion">
+    <h2 class="margen-0">Disponibilidad</h2>
+    {% if disponibilidad %}
+    <ul class="lista-simple">
+        {% for franja in disponibilidad %}
+        <li>{{ franja.get_dia_display }} · {{ franja.hora_inicio|time:"H:i" }}–{{ franja.hora_fin|time:"H:i" }} · {{ franja.get_modalidad_display }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    {% include "components/_vacio.html" with texto="No has declarado franjas. La administración puede programarte en cualquier horario." accion_url=None %}
+    {% endif %}
+</section>
+{% endblock %}

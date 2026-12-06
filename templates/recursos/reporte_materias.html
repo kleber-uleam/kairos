@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}Reporte de materias · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Reporte de materias</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            {% include "recursos/_filtro_periodo.html" %}
+            <label class="sr-solo" for="filtro-semestre">Semestre</label>
+            <input class="entrada" id="filtro-semestre" type="number" min="1" name="semestre" value="{{ filtros.semestre|default:'' }}" placeholder="Semestre">
+            <button type="submit" class="boton boton--secundario">Filtrar</button>
+        </form>
+    </div>
+    <p class="ayuda margen-abajo">Horas requeridas = horas semanales × grupos inscritos. Horas programadas = sesiones en horarios publicados.</p>
+
+    <div class="tabla-envoltura">
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th><th>Materia</th><th class="numero">Semestre</th>
+                    <th class="numero">Grupos</th><th class="numero">Horas requeridas</th>
+                    <th class="numero">Horas programadas</th><th>Cumplimiento</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in filas %}
+                <tr>
+                    <td>{{ fila.materia.codigo }}</td>
+                    <td>{{ fila.materia.nombre }}</td>
+                    <td class="numero">{{ fila.materia.semestre }}</td>
+                    <td class="numero">{{ fila.grupos_inscritos }}</td>
+                    <td class="numero">{{ fila.horas_requeridas }}</td>
+                    <td class="numero">{{ fila.horas_programadas }}</td>
+                    <td>
+                        {% if fila.estado == "completa" %}<span class="chip chip--confirmado">Completa</span>
+                        {% elif fila.estado == "excedida" %}<span class="chip chip--conflicto">Excedida</span>
+                        {% elif fila.estado == "sin grupos" %}<span class="chip">Sin grupos</span>
+                        {% else %}<span class="chip chip--pendiente">Incompleta</span>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No hay materias para mostrar.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

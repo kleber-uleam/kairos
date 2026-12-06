@@ -15,10 +15,24 @@ class Usuario(AbstractUser):
         ACTIVA = "activa", "Activa"
         BLOQUEADA = "bloqueada", "Bloqueada"
 
+    # Cada subclase fija su rol (None = no fuerza nada)
+    ROL_FIJO = None
+
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.ESTUDIANTE)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
 
-    # Cada subclase redefine su comportamiento; aquí solo hay un valor por defecto.
+    def save(self, *args, **kwargs):
+        if self.ROL_FIJO:
+            self.rol = self.ROL_FIJO
+        super().save(*args, **kwargs)
+
+    def especializado(self):
+        """Devuelve la instancia hija (Docente, Estudiante...) de este usuario.
+        Úsalo con request.user: request.user.especializado().permisos_del_rol()"""
+        if type(self) is not Usuario:
+            return self
+        return getattr(self, self.rol, self)
+
     def permisos_del_rol(self):
         return []
 
@@ -27,6 +41,7 @@ class Usuario(AbstractUser):
 
 
 class Estudiante(Usuario):
+    ROL_FIJO = Usuario.Rol.ESTUDIANTE
     carrera = models.CharField(max_length=100, blank=True)
     semestre = models.PositiveSmallIntegerField(default=1)
 
@@ -35,20 +50,34 @@ class Estudiante(Usuario):
 
 
 class Docente(Usuario):
+    ROL_FIJO = Usuario.Rol.DOCENTE
     especialidad = models.CharField(max_length=100, blank=True)
 
     def permisos_del_rol(self):
         return ["ver_horario", "gestionar_disponibilidad"]
 
+    # Implementa GestionaDisponibilidad
+    def agregar_disponibilidad(self, dia, inicio, fin):
+        return self.disponibilidades.create(dia=dia, hora_inicio=inicio, hora_fin=fin)
+
+    def esta_disponible(self, dia, hora):
+        return self.disponibilidades.filter(
+            dia=dia, hora_inicio__lte=hora, hora_fin__gt=hora
+        ).exists()
+
 
 class Administrador(Usuario):
+    ROL_FIJO = Usuario.Rol.ADMINISTRADOR
     cargo = models.CharField(max_length=100, blank=True)
 
     def permisos_del_rol(self):
         return ["ver_horario", "gestionar_usuarios", "gestionar_recursos"]
 
-
 class DisponibilidadDocente(models.Model):
+    class Modalidad(models.TextChoices):
+        PRESENCIAL = "presencial", "Presencial"
+        VIRTUAL = "virtual", "Virtual"
+
     DIAS = [(1, "Lunes"), (2, "Martes"), (3, "Miércoles"),
             (4, "Jueves"), (5, "Viernes"), (6, "Sábado")]
 
@@ -57,6 +86,7 @@ class DisponibilidadDocente(models.Model):
     dia = models.PositiveSmallIntegerField(choices=DIAS)
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
-
+    modalidad = models.CharField(max_length=10, choices=Modalidad.choices,
+                                 default=Modalidad.PRESENCIAL)
     def __str__(self):
         return f"{self.docente} - {self.get_dia_display()} {self.hora_inicio}-{self.hora_fin}"

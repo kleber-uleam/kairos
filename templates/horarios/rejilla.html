@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Rejilla · {{ horario.nombre }} · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <div>
+            <h1 class="margen-0">{{ horario.nombre }}</h1>
+            <p class="texto-muted margen-0">{{ horario.periodo }} · {{ horario.get_estado_display }}</p>
+        </div>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--fantasma boton--pequeno" href="{% url 'horarios:lista' %}">Volver a horarios</a>
+            <a class="boton boton--secundario boton--pequeno" href="{% url 'horarios:detalle' horario.pk %}">Detalle</a>
+        </div>
+    </div>
+    {% include "components/_rejilla_semanal.html" %}
+</section>
+{% endblock %}

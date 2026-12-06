@@ -1,0 +1,34 @@
+{% comment %}
+    Secciones del panel. `seccion` marca la sección activa con aria-current y
+    `rol` rotula el menú. Las secciones cuyas rutas aún no existen se muestran
+    deshabilitadas hasta que su tarea las conecte.
+{% endcomment %}
+<nav class="panel-nav" aria-label="Navegación del panel">
+    {% if rol %}<p class="panel-nav__rol">{{ rol|capfirst }}</p>{% endif %}
+    <ul class="panel-nav__lista">
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'inicio' %}"
+               {% if seccion == "inicio" %}aria-current="page"{% endif %}>Inicio</a>
+        </li>
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'horarios:lista' %}"
+               {% if seccion == "horarios" %}aria-current="page"{% endif %}>Horarios</a>
+        </li>
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'recursos:inicio' %}"
+               {% if seccion == "recursos" %}aria-current="page"{% endif %}>Recursos</a>
+        </li>
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'conflictos:lista' %}"
+               {% if seccion == "conflictos" %}aria-current="page"{% endif %}>Conflictos</a>
+        </li>
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'usuarios:disponibilidad' %}"
+               {% if seccion == "disponibilidad" %}aria-current="page"{% endif %}>Disponibilidad</a>
+        </li>
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'recursos:grupos' %}"
+               {% if seccion == "inscripcion" %}aria-current="page"{% endif %}>Inscripción</a>
+        </li>
+    </ul>
+</nav>

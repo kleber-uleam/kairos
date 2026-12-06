@@ -13,9 +13,16 @@
 
 {% block navegacion %}
 <nav class="encabezado__nav inicio-nav" aria-label="Navegación principal">
-    <a href="#funciones" class="encabezado__enlace inicio-nav__ancla">Funciones</a>
-    <a href="#como-funciona" class="encabezado__enlace inicio-nav__ancla">Cómo funciona</a>
-    <a href="#modulos" class="encabezado__enlace inicio-nav__ancla">Módulos</a>
+    {% if user.is_authenticated %}
+    {% with rol=user.especializado.rol %}
+    <a href="{% if rol == 'administrador' %}{% url 'panel_administrador' %}{% elif rol == 'docente' %}{% url 'panel_docente' %}{% else %}{% url 'panel_estudiante' %}{% endif %}"
+       class="encabezado__enlace">Mi panel</a>
+    {% endwith %}
+    <a href="{% url 'notificaciones:bandeja' %}" class="encabezado__enlace">Avisos</a>
+    {% else %}
+    <a href="{% url 'usuarios:login' %}" class="encabezado__enlace">Iniciar sesión</a>
+    <a href="{% url 'usuarios:registro' %}" class="encabezado__enlace">Crear cuenta</a>
+    {% endif %}
 </nav>
 {% endblock %}
 
@@ -35,8 +42,15 @@
         </p>
 
         <div class="grupo-botones">
-            <a href="#funciones" class="boton boton--primario">Explorar funciones</a>
-            <a href="#como-funciona" class="boton boton--secundario">Ver cómo funciona</a>
+            {% if user.is_authenticated %}
+            {% with rol=user.especializado.rol %}
+            <a href="{% if rol == 'administrador' %}{% url 'panel_administrador' %}{% elif rol == 'docente' %}{% url 'panel_docente' %}{% else %}{% url 'panel_estudiante' %}{% endif %}"
+               class="boton boton--primario">Ir a mi panel</a>
+            {% endwith %}
+            {% else %}
+            <a href="{% url 'usuarios:login' %}" class="boton boton--primario">Iniciar sesión</a>
+            <a href="{% url 'usuarios:registro' %}" class="boton boton--secundario">Crear cuenta</a>
+            {% endif %}
         </div>
 
         <ul class="inicio-hero__lista">
@@ -260,8 +274,15 @@
         <p>Explora los componentes del sistema y mira cómo se verá la consola de planificación de Kairós.</p>
     </div>
     <div class="grupo-botones inicio-cta__acciones">
-        <a href="#funciones" class="boton inicio-cta__boton">Explorar funciones</a>
-        <a href="#modulos" class="boton inicio-cta__boton-secundario">Revisar módulos</a>
+        {% if user.is_authenticated %}
+        {% with rol=user.especializado.rol %}
+        <a href="{% if rol == 'administrador' %}{% url 'panel_administrador' %}{% elif rol == 'docente' %}{% url 'panel_docente' %}{% else %}{% url 'panel_estudiante' %}{% endif %}"
+           class="boton inicio-cta__boton">Ir a mi panel</a>
+        {% endwith %}
+        {% else %}
+        <a href="{% url 'usuarios:login' %}" class="boton inicio-cta__boton">Iniciar sesión</a>
+        <a href="{% url 'usuarios:registro' %}" class="boton inicio-cta__boton-secundario">Crear cuenta</a>
+        {% endif %}
     </div>
 </section>
 {% endblock %}
@@ -274,7 +295,9 @@
     </div>
     <nav class="pie__nav" aria-label="Navegación del pie">
         <a href="{% url 'inicio' %}">Inicio</a>
-        <a href="/admin/">Administración</a>
+        <a href="{% url 'horarios:lista' %}">Horarios</a>
+        <a href="{% url 'recursos:inicio' %}">Recursos</a>
+        <a href="{% url 'notificaciones:bandeja' %}">Avisos</a>
     </nav>
 </footer>
 {% endblock %}

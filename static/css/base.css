@@ -482,6 +482,18 @@ time,
     text-decoration: none;
 }
 
+.encabezado__salir {
+    display: inline-flex;
+    margin: 0;
+}
+
+.encabezado__salir button {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+
 .encabezado__enlace[aria-current="page"],
 .encabezado__enlace.activo {
     background: var(--primary-soft);

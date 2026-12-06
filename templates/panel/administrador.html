@@ -1,0 +1,48 @@
+{% extends "components/_shell.html" %}
+{% block titulo %}Administración · Kairós{% endblock %}
+
+{% block lateral %}
+{% include "components/_sidebar.html" with seccion="horarios" rol="administrador" %}
+{% endblock %}
+
+{% block superior %}
+{% include "components/_topbar.html" %}
+{% endblock %}
+
+{% block panel %}
+<header class="panel-cabecera">
+    <h1 class="margen-0">Consola de administración</h1>
+    <p class="texto-muted margen-0">Supervisa horarios, recursos y conflictos del periodo.</p>
+</header>
+
+<div class="panel-metricas">
+    {% include "components/_metrica.html" with etiqueta="Sesiones" valor=resumen.sesiones detalle="Del periodo activo" %}
+    {% include "components/_metrica.html" with etiqueta="Tipos de conflicto" valor=resumen.conflictos_por_tipo.values|length detalle="Con pendientes" tono="aviso" %}
+    {% include "components/_metrica.html" with etiqueta="Aulas teóricas" valor=resumen.aulas_teoricas detalle="En uso / total del catálogo" %}
+    {% include "components/_metrica.html" with etiqueta="Laboratorios" valor=resumen.laboratorios detalle="En uso / total del catálogo" %}
+</div>
+
+<section class="panel-seccion">
+    <div class="barra-herramientas">
+        <h2 class="margen-0">Cruces detectados</h2>
+        {% if conflictos %}
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <span class="chip chip--conflicto">{{ conflictos|length }} pendiente(s)</span>
+        </div>
+        {% endif %}
+    </div>
+    {% include "panel/_lista_conflictos.html" %}
+</section>
+
+{% if horario %}
+<section class="panel-seccion">
+    <div class="barra-herramientas">
+        <h2 class="margen-0">Matriz de Clases</h2>
+        <span class="texto-muted">{{ horario.nombre }} · {{ horario.periodo }}</span>
+    </div>
+    {% include "components/_rejilla_semanal.html" %}
+</section>
+{% else %}
+{% include "components/_vacio.html" with titulo="Aún no hay un horario en el periodo" texto="Crea un horario desde el módulo de horarios para verlo aquí." %}
+{% endif %}
+{% endblock %}

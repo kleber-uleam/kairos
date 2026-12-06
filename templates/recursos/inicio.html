@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Recursos académicos · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="seccion__cabecera">
+        <h1>Recursos académicos</h1>
+        <p class="texto-muted">Materias, aulas y grupos que se usan para armar los horarios.</p>
+    </div>
+
+    <div class="rejilla">
+        <a class="tarjeta-metrica col-4" href="{% url 'recursos:materias' %}">
+            <span class="tarjeta-metrica__etiqueta">Materias activas</span>
+            <span class="tarjeta-metrica__valor">{{ resumen.materias }}</span>
+        </a>
+        <a class="tarjeta-metrica col-4" href="{% url 'recursos:aulas' %}">
+            <span class="tarjeta-metrica__etiqueta">Aulas activas</span>
+            <span class="tarjeta-metrica__valor">{{ resumen.aulas }}</span>
+            <span class="tarjeta-metrica__detalle">{{ resumen.laboratorios }} laboratorio(s)</span>
+        </a>
+        <a class="tarjeta-metrica col-4" href="{% url 'recursos:grupos' %}">
+            <span class="tarjeta-metrica__etiqueta">Grupos</span>
+            <span class="tarjeta-metrica__valor">{{ resumen.grupos }}</span>
+        </a>
+    </div>
+</section>
+{% endblock %}
