@@ -1,6 +1,8 @@
+import re
 from datetime import time
 
 from django.contrib.messages.storage.fallback import FallbackStorage
+from django.core import mail
 from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
@@ -10,6 +12,7 @@ from apps.notificaciones.models import Notificacion
 
 from .decoradores import rol_requerido
 from .models import Administrador, Docente, Estudiante, Usuario
+from .services.estados import estado_de
 
 
 class AccesoTest(TestCase):
@@ -298,3 +301,60 @@ class DisponibilidadAvanzadaTest(TestCase):
         self.client.post(url, {"estado": Docente.Disponibilidad.NO_DISPONIBLE})
         self.docente.refresh_from_db()
         self.assertEqual(self.docente.estado_disponibilidad, Docente.Disponibilidad.LICENCIA)
+
+
+class SeguridadCuentaTest(TestCase):
+    def setUp(self):
+        self.estudiante = Estudiante.objects.create_user(
+            username="bea", password="buena123", email="bea@uleam.edu.ec",
+            estado=Usuario.Estado.ACTIVA)
+
+    def _login(self, password):
+        return self.client.post(reverse("usuarios:login"),
+            {"identificador": "bea", "password": password, "metodo": "password"})
+
+    def test_bloquea_tras_cinco_intentos_fallidos(self):
+        for _ in range(5):
+            self._login("mal")
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.estado, Usuario.Estado.BLOQUEADA)
+        self.assertContains(self._login("buena123"), "Tu cuenta está bloqueada")
+        self.assertIn("intentos fallidos", self.estudiante.cambios_estado.first().motivo)
+
+    def test_login_correcto_reinicia_el_contador(self):
+        for _ in range(4):
+            self._login("mal")
+        self._login("buena123")
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.intentos_fallidos, 0)
+
+    def test_reactivar_reinicia_el_contador(self):
+        for _ in range(5):
+            self._login("mal")
+        self.estudiante.refresh_from_db()
+        estado_de(self.estudiante).cambiar_a(self.estudiante, Usuario.Estado.ACTIVA)
+        self.assertEqual(self.estudiante.intentos_fallidos, 0)
+
+    def test_recuperar_contrasena_por_correo(self):
+        respuesta = self.client.post(reverse("usuarios:recuperar"), {"email": "bea@uleam.edu.ec"})
+        self.assertRedirects(respuesta, reverse("usuarios:recuperar_enviado"))
+        self.assertEqual(len(mail.outbox), 1)
+        enlace = re.search(r"http://testserver(\S+)", mail.outbox[0].body).group(1)
+        respuesta = self.client.get(enlace, follow=True)
+        url_formulario = respuesta.redirect_chain[-1][0]
+        self.client.post(url_formulario, {"new_password1": "NuevaClave#2026",
+                                          "new_password2": "NuevaClave#2026"})
+        self.estudiante.refresh_from_db()
+        self.assertTrue(self.estudiante.check_password("NuevaClave#2026"))
+
+    def test_recuperar_con_correo_desconocido_no_envia_nada(self):
+        self.client.post(reverse("usuarios:recuperar"), {"email": "nadie@uleam.edu.ec"})
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_editar_datos_del_rol(self):
+        self.client.force_login(self.estudiante)
+        self.client.post(reverse("usuarios:editar_perfil"), {
+            "first_name": "", "last_name": "", "email": "bea@uleam.edu.ec",
+            "carrera": "Software", "semestre": 4})
+        self.estudiante.refresh_from_db()
+        self.assertEqual((self.estudiante.carrera, self.estudiante.semestre), ("Software", 4))
