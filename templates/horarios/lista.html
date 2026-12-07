@@ -16,6 +16,11 @@
             <button type="submit" class="boton boton--secundario boton--pequeno">Filtrar</button>
         </form>
         <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            {% with rol=user.especializado.rol %}
+                {% if rol == "administrador" %}
+                <a class="boton boton--secundario" href="{% url 'horarios:importar' %}">Importar</a>
+                {% endif %}
+            {% endwith %}
             <a class="boton boton--primario" href="{% url 'horarios:crear' %}">Nuevo horario</a>
         </div>
     </div>

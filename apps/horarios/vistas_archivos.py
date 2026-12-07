@@ -1,8 +1,11 @@
 from django import forms
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+
+from apps.usuarios.decoradores import rol_requerido
 
 from .models import Horario
 from .patrones.facade_horarios import horarios
@@ -15,6 +18,7 @@ class ImportarHorarioForm(forms.Form):
     archivo = forms.FileField(help_text="Archivo .csv o .json")
 
 
+@rol_requerido("administrador")
 def importar_view(request):
     form = ImportarHorarioForm(request.POST or None, request.FILES or None)
     if form.is_valid():
@@ -31,6 +35,7 @@ def importar_view(request):
     return render(request, "horarios/importar.html", {"form": form})
 
 
+@login_required
 def exportar_view(request, pk):
     horario = get_object_or_404(Horario, pk=pk)
     formato = request.GET.get("formato", "csv")
