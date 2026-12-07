@@ -141,3 +141,11 @@ class AuditoriaExtraTest(TestCase):
             self.assertIn('Conflictos encontrados: 3', salida.getvalue())
         self.assertEqual(Conflicto.objects.count(), 3)
         self.assertFalse(Conflicto.objects.filter(sesion_1__horario=otro).exists())
+
+    def test_orden_prioridad_y_fecha(self):
+        reciente = timezone.now()
+        antiguo = reciente - timedelta(days=1)
+        docente = Conflicto(tipo='docente', fecha_deteccion=antiguo)
+        grupo = Conflicto(tipo='grupo', fecha_deteccion=reciente)
+        aula = Conflicto(tipo='aula', fecha_deteccion=reciente + timedelta(days=1))
+        self.assertEqual(PrioridadPorTipo().ordenar([aula, docente, grupo]), [grupo, docente, aula])
