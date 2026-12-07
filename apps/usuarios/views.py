@@ -16,9 +16,11 @@ from apps.notificaciones.patrones.observer import Evento
 from .builders.disponibilidad import DisponibilidadBuilder
 from .decoradores import rol_requerido, usuario_actual
 from .forms import CrearCuentaForm, LoginForm, PerfilForm, RegistroForm
-from .models import Administrador, DisponibilidadDocente, Usuario
+from .models import Administrador, DisponibilidadDocente, Docente, Usuario
 from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
+from .mediators import AccesoMediator
+from .services.disponibilidad import CambioDisponibilidadInvalido, disponibilidad_de
 from .services.estados import TransicionInvalida, estado_de
 from .services.permisos import permisos_de
 
@@ -204,7 +206,12 @@ def disponibilidad_view(request):
     if request.method == "POST":
         return _declarar_disponibilidad(request, docente)
     total_horas, horas_por_dia = docente.horas_disponibles()
+    nombres = dict(Docente.Disponibilidad.choices)
     return render(request, "usuarios/disponibilidad.html", {
+        "estado_actual": docente.get_estado_disponibilidad_display(),
+        "acepta_clases": disponibilidad_de(docente).acepta_clases,
+        "cambios_estado": [(e, nombres[e]) for e in
+                           sorted(disponibilidad_de(docente).transiciones_permitidas())],
         "franjas": docente.disponibilidades.order_by("dia", "hora_inicio"),
         "total_horas": total_horas,
         "horas_por_dia": horas_por_dia,
@@ -218,6 +225,20 @@ def eliminar_disponibilidad_view(request, pk):
     franja = get_object_or_404(usuario_actual(request).disponibilidades, pk=pk)
     franja.delete()
     messages.success(request, "Franja de disponibilidad eliminada.")
+    return redirect("usuarios:disponibilidad")
+
+
+@rol_requerido("docente")
+@require_POST
+def cambiar_estado_disponibilidad_view(request):
+    """El docente pasa a disponible, no disponible o en licencia (State + Mediator)."""
+    docente = usuario_actual(request)
+    try:
+        AccesoMediator().cambiar_disponibilidad(docente, request.POST.get("estado", ""))
+    except (CambioDisponibilidadInvalido, PermissionError) as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"Ahora estás: {docente.get_estado_disponibilidad_display().lower()}.")
     return redirect("usuarios:disponibilidad")
 
 
