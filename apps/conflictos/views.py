@@ -20,7 +20,10 @@ def filtros_consulta(request):
         raise ValidationError("Tipo de conflicto inválido.")
     if estado not in Conflicto.Estado.values:
         raise ValidationError("Estado de conflicto inválido.")
-    return {"tipo": tipo, "estado": estado}
+    periodo = request.GET.get("periodo", "").strip() or None
+    if periodo and len(periodo) > 20:
+        raise ValidationError("Periodo académico inválido.")
+    return {"tipo": tipo, "estado": estado, "periodo": periodo}
 
 
 @rol_requerido("administrador")
@@ -44,10 +47,12 @@ def lista_view(request):
         }
         for conflicto in clasificador.ordenar(pendientes)
     ]
-    return render(request, "conflictos/lista.html", {
+    return render(request, "conflictos/centro.html", {
         "filas": filas,
         "tipo": tipo,
         "estado": estado,
+        "periodo": filtros["periodo"],
+        "periodos": Horario.objects.order_by("periodo").values_list("periodo", flat=True).distinct(),
         "tipos": Conflicto.Tipo.choices,
         "estados": Conflicto.Estado.choices,
     })

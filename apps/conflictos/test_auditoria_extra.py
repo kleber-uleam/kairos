@@ -67,3 +67,14 @@ class AuditoriaExtraTest(TestCase):
             with self.subTest(filtro=filtro):
                 respuesta = self.client.get(reverse('conflictos:lista'), filtro)
                 self.assertEqual(respuesta.status_code, 400)
+
+    def test_lista_filtra_por_periodo(self):
+        self.registro()
+        otro = Horario.objects.create(periodo='2027-1', nombre='Otro')
+        Conflicto.objects.create(sesion_1=self.sesion(otro), sesion_2=self.sesion(otro),
+                                tipo='aula', descripcion='Cruce de otro periodo')
+        self.iniciar_admin()
+        respuesta = self.client.get(reverse('conflictos:lista'), {'periodo': '2026-2'})
+        self.assertContains(respuesta, 'Cruce')
+        self.assertNotContains(respuesta, 'Cruce de otro periodo')
+        self.assertEqual(len(respuesta.context['filas']), 1)
