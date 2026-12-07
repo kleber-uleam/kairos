@@ -1,9 +1,12 @@
+import csv
+
 from django.contrib import messages
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -156,6 +159,23 @@ def lista_usuarios_view(request):
         "roles": Usuario.Rol.choices,
         "estados": Usuario.Estado.choices,
     })
+
+
+@rol_requerido("administrador")
+def exportar_usuarios_view(request):
+    """Descarga la lista (con los mismos filtros) como CSV para Excel."""
+    usuarios, _ = _usuarios_filtrados(request)
+    respuesta = HttpResponse(content_type="text/csv; charset=utf-8")
+    respuesta["Content-Disposition"] = 'attachment; filename="usuarios.csv"'
+    respuesta.write("\ufeff")  # BOM: Excel reconoce las tildes
+    escritor = csv.writer(respuesta)
+    escritor.writerow(["Usuario", "Nombres", "Apellidos", "Correo", "Rol", "Estado",
+                       "Último acceso"])
+    for u in usuarios:
+        escritor.writerow([u.username, u.first_name, u.last_name, u.email,
+                           u.get_rol_display(), u.get_estado_display(),
+                           u.last_login.strftime("%Y-%m-%d %H:%M") if u.last_login else ""])
+    return respuesta
 
 
 @rol_requerido("administrador")

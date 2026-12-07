@@ -25,6 +25,7 @@
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
         <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario" href="{% url 'usuarios:exportar' %}?{{ consulta }}">Exportar CSV</a>
             <a class="boton boton--primario" href="{% url 'usuarios:crear' %}">Crear docente o administrador</a>
         </div>
     </div>
