@@ -109,3 +109,62 @@ class DisponibilidadTest(TestCase):
     def test_estudiante_no_puede_declarar(self):
         self.client.force_login(Estudiante.objects.create_user(username="est"))
         self.assertEqual(self.client.get(reverse("usuarios:disponibilidad")).status_code, 302)
+
+
+class PerfilTest(TestCase):
+    def setUp(self):
+        self.estudiante = Estudiante.objects.create_user(
+            username="ana", password="vieja12345", estado=Usuario.Estado.ACTIVA)
+        self.client.force_login(self.estudiante)
+
+    def test_inicio_de_usuarios_redirige_segun_la_sesion(self):
+        self.assertRedirects(self.client.get(reverse("usuarios:inicio")),
+                             reverse("panel_estudiante"), fetch_redirect_response=False)
+        self.client.logout()
+        self.assertRedirects(self.client.get(reverse("usuarios:inicio")),
+                             reverse("usuarios:login"), fetch_redirect_response=False)
+
+    def test_perfil_muestra_datos_y_permisos(self):
+        respuesta = self.client.get(reverse("usuarios:perfil"))
+        self.assertContains(respuesta, "ana")
+        self.assertContains(respuesta, "ver_horario")
+
+    def test_perfil_exige_sesion(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("usuarios:perfil")).status_code, 302)
+
+    def test_editar_perfil(self):
+        self.client.post(reverse("usuarios:editar_perfil"),
+                         {"first_name": "Ana", "last_name": "Mera", "email": "ana@uleam.edu.ec"})
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.get_full_name(), "Ana Mera")
+
+    def test_editar_perfil_no_acepta_correo_de_otro(self):
+        Estudiante.objects.create_user(username="luis", email="luis@uleam.edu.ec")
+        respuesta = self.client.post(reverse("usuarios:editar_perfil"),
+                                     {"first_name": "", "last_name": "", "email": "LUIS@uleam.edu.ec"})
+        self.assertContains(respuesta, "ya lo usa otra cuenta")
+
+    def test_cambiar_password_mantiene_la_sesion(self):
+        self.client.post(reverse("usuarios:cambiar_password"), {
+            "old_password": "vieja12345",
+            "new_password1": "NuevaClave#2026", "new_password2": "NuevaClave#2026"})
+        self.estudiante.refresh_from_db()
+        self.assertTrue(self.estudiante.check_password("NuevaClave#2026"))
+        self.assertEqual(self.client.get(reverse("usuarios:perfil")).status_code, 200)
+
+    def test_registro_rechaza_usuario_y_correo_repetidos(self):
+        self.client.logout()
+        Estudiante.objects.create_user(username="Pedro", email="pedro@uleam.edu.ec")
+        respuesta = self.client.post(reverse("usuarios:registro"), {
+            "username": "pedro", "email": "PEDRO@uleam.edu.ec", "semestre": 1,
+            "password1": "Clave#2026x", "password2": "Clave#2026x"})
+        self.assertContains(respuesta, "Ese nombre de usuario ya existe")
+        self.assertContains(respuesta, "Ese correo ya está registrado")
+
+    def test_registro_publico_no_permite_crear_administradores(self):
+        self.client.logout()
+        self.client.post(reverse("usuarios:registro"), {
+            "rol": "administrador", "username": "intruso", "semestre": 1,
+            "password1": "Clave#2026x", "password2": "Clave#2026x"})
+        self.assertEqual(Usuario.objects.get(username="intruso").rol, Usuario.Rol.ESTUDIANTE)
