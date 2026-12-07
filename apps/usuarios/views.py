@@ -11,7 +11,7 @@ from apps.notificaciones.patrones.observer import Evento
 
 from .builders.disponibilidad import DisponibilidadBuilder
 from .decoradores import rol_requerido, usuario_actual
-from .forms import LoginForm, RegistroForm
+from .forms import LoginForm, PerfilForm, RegistroForm
 from .models import Administrador, DisponibilidadDocente, Usuario
 from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
@@ -81,6 +81,18 @@ def perfil_view(request):
     return render(request, "usuarios/perfil.html", {
         "perfil": perfil,
         "permisos": permisos_de(perfil).permisos(),
+    })
+
+
+@login_required
+def editar_perfil_view(request):
+    form = PerfilForm(request.POST or None, instance=request.user)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Tu perfil fue actualizado.")
+        return redirect("usuarios:perfil")
+    return render(request, "usuarios/formulario.html", {
+        "form": form, "titulo": "Editar perfil", "volver": "usuarios:perfil",
     })
 
 

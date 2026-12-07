@@ -39,3 +39,20 @@ class LoginForm(forms.Form):
     password = forms.CharField(widget=forms.PasswordInput, label="Contraseña")
     metodo = forms.ChoiceField(choices=METODOS, initial="password",
                                label="Método de acceso")
+
+
+class PerfilForm(forms.ModelForm):
+    """Datos que cada usuario puede cambiar de su propia cuenta."""
+
+    class Meta:
+        model = Usuario
+        fields = ["first_name", "last_name", "email"]
+        labels = {"first_name": "Nombres", "last_name": "Apellidos",
+                  "email": "Correo institucional"}
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email", "").strip()
+        if email and Usuario.objects.filter(email__iexact=email).exclude(
+                pk=self.instance.pk).exists():
+            raise forms.ValidationError("Ese correo ya lo usa otra cuenta.")
+        return email
