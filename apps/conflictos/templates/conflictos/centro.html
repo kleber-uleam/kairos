@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Conflictos · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Centro de conflictos</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            <label class="etiqueta" for="periodo">Periodo</label>
+            <select id="periodo" name="periodo">
+                <option value="">Todos</option>
+                {% for valor in periodos %}
+                <option value="{{ valor }}"{% if valor == periodo %} selected{% endif %}>{{ valor }}</option>
+                {% endfor %}
+            </select>
+            <label class="etiqueta" for="tipo">Tipo</label>
+            <select id="tipo" name="tipo">
+                <option value="">Todos</option>
+                {% for valor, nombre in tipos %}
+                <option value="{{ valor }}"{% if valor == tipo %} selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <label class="etiqueta" for="estado">Estado</label>
+            <select id="estado" name="estado">
+                {% for valor, nombre in estados %}
+                <option value="{{ valor }}"{% if valor == estado %} selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="boton boton--secundario boton--pequeno">Filtrar</button>
+            <button type="submit" formaction="{% url 'conflictos:exportar' %}" class="boton boton--secundario boton--pequeno">Exportar CSV</button>
+        </form>
+    </div>
+
+    <p class="texto-muted">Resultados filtrados: {{ total }} · Docentes: {{ resumen.docente }}
+        · Grupos: {{ resumen.grupo }} · Aulas: {{ resumen.aula }}</p>
+    {% if filas %}
+    <ul class="lista-conflictos">
+        {% for fila in filas %}
+        <li class="conflicto-tarjeta">
+            <div class="conflicto-tarjeta__texto">
+                <p class="conflicto-tarjeta__tipo">
+                    {{ fila.conflicto.get_tipo_display }} · Prioridad {{ fila.prioridad }}
+                    · {{ fila.conflicto.get_estado_display }}
+                </p>
+                <p class="conflicto-tarjeta__descripcion">{{ fila.conflicto.descripcion }}</p>
+                <p class="texto-muted margen-0">{{ fila.sugerencia }}</p>
+                {% if fila.alternativas %}
+                <p class="texto-muted margen-0">
+                    Aulas libres:
+                    {% for aula in fila.alternativas %}{{ aula.codigo }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                </p>
+                {% endif %}
+            </div>
+            <div class="grupo-botones">
+                <form method="post" action="{% url 'conflictos:resolver' fila.conflicto.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="boton boton--primario boton--pequeno">Resolver</button>
+                </form>
+                {% if fila.conflicto.sesion_2 %}
+                <a class="boton boton--fantasma boton--pequeno" href="{% url 'horarios:mover_sesion' fila.conflicto.sesion_2.pk %}">Mover sesión</a>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    {% include "components/_vacio.html" with titulo="Sin conflictos" texto="No hay conflictos que coincidan con el filtro." %}
+    {% endif %}
+</section>
+{% endblock %}

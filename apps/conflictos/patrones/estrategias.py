@@ -4,6 +4,11 @@ from apps.horarios.models import Horario
 
 
 class EstrategiaConflicto(ABC):
+    @property
+    @abstractmethod
+    def tipo(self):
+        """Identificador del tipo de conflicto que detecta la estrategia."""
+
     @abstractmethod
     def detectar(self, horario, datos, sesion):
         """Devuelve un mensaje o None si no existe conflicto."""
@@ -26,7 +31,8 @@ class ConflictoGrupo(EstrategiaConflicto):
     tipo = Conflicto.Tipo.GRUPO
 
     def detectar(self, horario, datos, sesion):
-        if datos.grupo.strip().casefold() == sesion.grupo.strip().casefold():
+        grupo = datos.grupo.strip().casefold()
+        if grupo and grupo == sesion.grupo.strip().casefold():
             return f'Grupo {datos.grupo}: tiene otra clase de {detalle(sesion)}.'
 
 
