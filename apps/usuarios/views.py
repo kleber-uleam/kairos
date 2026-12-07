@@ -63,6 +63,8 @@ def registro_view(request):
                 form.cleaned_data["username"],
                 form.cleaned_data["password1"],
                 email=form.cleaned_data.get("email", ""),
+                carrera=form.cleaned_data.get("carrera", ""),
+                semestre=form.cleaned_data["semestre"],
             )
         except AccesoError as error:
             form.add_error(None, str(error))

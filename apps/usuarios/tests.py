@@ -40,10 +40,11 @@ class AccesoTest(TestCase):
 
     def test_registro_crea_un_estudiante(self):
         respuesta = self.client.post(reverse("usuarios:registro"), {
-            "username": "nuevo", "email": "nuevo@uleam.edu.ec",
-            "password1": "secreta123", "password2": "secreta123"})
+            "username": "nuevo", "email": "nuevo@uleam.edu.ec", "semestre": 3,
+            "carrera": "Software", "password1": "secreta123", "password2": "secreta123"})
         self.assertEqual(respuesta.status_code, 302)
-        self.assertTrue(Estudiante.objects.filter(username="nuevo").exists())
+        estudiante = Estudiante.objects.get(username="nuevo")
+        self.assertEqual((estudiante.semestre, estudiante.carrera), (3, "Software"))
 
     def test_registro_con_passwords_distintas_no_crea(self):
         self.client.post(reverse("usuarios:registro"), {

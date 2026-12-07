@@ -12,6 +12,9 @@ class RegistroForm(forms.Form):
 
     username = forms.CharField(max_length=150, label="Nombre de usuario")
     email = forms.EmailField(required=False, label="Correo institucional")
+    carrera = forms.CharField(max_length=100, required=False, label="Carrera")
+    semestre = forms.IntegerField(min_value=1, max_value=10, initial=1,
+                                  label="Semestre que cursas")
     password1 = forms.CharField(widget=forms.PasswordInput, label="Contraseña")
     password2 = forms.CharField(widget=forms.PasswordInput,
                                 label="Repite la contraseña")
