@@ -147,6 +147,15 @@ def lista_usuarios_view(request):
 
 
 @rol_requerido("administrador")
+def detalle_usuario_view(request, pk):
+    usuario = get_object_or_404(Usuario, pk=pk).especializado()
+    return render(request, "usuarios/detalle.html", {
+        "usuario": usuario,
+        "transiciones": _transiciones(usuario),
+    })
+
+
+@rol_requerido("administrador")
 def crear_cuenta_view(request):
     form = CrearCuentaForm(request.POST or None)
     if request.method == "POST" and form.is_valid():

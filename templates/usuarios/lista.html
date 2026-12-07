@@ -44,7 +44,7 @@
             <tbody>
                 {% for usuario, transiciones in usuarios %}
                 <tr>
-                    <td>{{ usuario.username }}</td>
+                    <td><a href="{% url 'usuarios:detalle' usuario.pk %}">{{ usuario.username }}</a></td>
                     <td>{{ usuario.get_full_name|default:"—" }}</td>
                     <td>{{ usuario.email|default:"—" }}</td>
                     <td>{{ usuario.get_rol_display }}</td>

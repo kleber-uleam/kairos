@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}{{ usuario.username }} · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">{{ usuario.get_full_name|default:usuario.username }}</h1>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--fantasma" href="{% url 'usuarios:lista' %}">Volver a usuarios</a>
+        </div>
+    </div>
+
+    <div class="tarjeta margen-arriba">
+        <dl class="lista-datos">
+            <dt>Usuario</dt><dd>{{ usuario.username }}</dd>
+            <dt>Correo</dt><dd>{{ usuario.email|default:"—" }}</dd>
+            <dt>Rol</dt><dd>{{ usuario.get_rol_display }}</dd>
+            <dt>Estado de la cuenta</dt><dd>{{ usuario.get_estado_display }}</dd>
+            <dt>Último acceso</dt><dd>{{ usuario.last_login|default:"Nunca" }}</dd>
+            <dt>Registrado</dt><dd>{{ usuario.date_joined|date:"d/m/Y" }}</dd>
+            {% if usuario.rol == "estudiante" %}
+            <dt>Carrera</dt><dd>{{ usuario.carrera|default:"—" }}</dd>
+            <dt>Semestre</dt><dd>{{ usuario.semestre }}</dd>
+            {% elif usuario.rol == "docente" %}
+            <dt>Especialidad</dt><dd>{{ usuario.especialidad|default:"—" }}</dd>
+            {% elif usuario.rol == "administrador" %}
+            <dt>Cargo</dt><dd>{{ usuario.cargo|default:"—" }}</dd>
+            {% endif %}
+        </dl>
+
+        {% if usuario.pk != request.user.pk %}
+        <div class="grupo-botones margen-arriba">
+            {% for valor, nombre in transiciones %}
+            <form method="post" action="{% url 'usuarios:cambiar_estado' usuario.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="estado" value="{{ valor }}">
+                <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+                <button type="submit" class="boton {% if valor == 'activa' %}boton--secundario{% else %}boton--peligro{% endif %} boton--pequeno">
+                    {% if valor == "activa" %}Activar{% elif valor == "suspendida" %}Suspender{% elif valor == "bloqueada" %}Bloquear{% else %}{{ nombre }}{% endif %}
+                </button>
+            </form>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
