@@ -78,8 +78,10 @@ class ConflictosFacade:
         cruce = (a.horario.periodo == b.horario.periodo and a.dia == b.dia
                  and a.hora_inicio < a.hora_fin and b.hora_inicio < b.hora_fin
                  and a.hora_inicio < b.hora_fin and b.hora_inicio < a.hora_fin)
-        if cruce and any(e.tipo == conflicto.tipo and e.detectar(a.horario, a, b)
-                         for e in self.detector.estrategias):
+        estrategias = [e for e in self.detector.estrategias if e.tipo == conflicto.tipo]
+        if cruce and not estrategias:
+            raise ValidationError('No hay una estrategia para verificar este tipo de conflicto.')
+        if cruce and any(e.detectar(a.horario, a, b) for e in estrategias):
             raise ValidationError('El conflicto todavía existe. ' + self.sugerir(conflicto))
         if conflicto.estado != Conflicto.Estado.RESUELTO:
             conflicto.estado = Conflicto.Estado.RESUELTO

@@ -81,3 +81,14 @@ class MejorasConflictosTest(TestCase):
             hallazgos = detector.detectar(self.horario, self.datos)
             self.assertEqual(len(hallazgos), 1)
             self.assertEqual(hallazgos[0].tipo, Conflicto.Tipo.DOCENTE)
+
+    def test_no_resuelve_sin_estrategia_del_tipo(self):
+        segunda = self.crear_sesion()
+        conflicto = Conflicto.objects.create(sesion_1=self.sesion, sesion_2=segunda,
+            tipo=Conflicto.Tipo.AULA, descripcion='Aula ocupada')
+        fachada = ConflictosFacade(detector=DetectorConflictos(estrategias=[ConflictoDocente()]))
+        with self.assertRaisesMessage(ValidationError, 'No hay una estrategia'):
+            fachada.resolver(conflicto)
+        conflicto.refresh_from_db()
+        self.assertEqual(conflicto.estado, Conflicto.Estado.PENDIENTE)
+        self.assertIsNone(conflicto.fecha_resolucion)
