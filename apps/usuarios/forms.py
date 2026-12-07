@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Usuario
+from .models import Administrador, Docente, Estudiante, Usuario
 
 
 class RegistroForm(forms.Form):
@@ -67,6 +67,39 @@ class PerfilForm(forms.ModelForm):
                 pk=self.instance.pk).exists():
             raise forms.ValidationError("Ese correo ya lo usa otra cuenta.")
         return email
+
+
+class PerfilEstudianteForm(PerfilForm):
+    class Meta(PerfilForm.Meta):
+        model = Estudiante
+        fields = PerfilForm.Meta.fields + ["carrera", "semestre"]
+
+
+class PerfilDocenteForm(PerfilForm):
+    class Meta(PerfilForm.Meta):
+        model = Docente
+        fields = PerfilForm.Meta.fields + ["especialidad"]
+
+
+class PerfilAdministradorForm(PerfilForm):
+    class Meta(PerfilForm.Meta):
+        model = Administrador
+        fields = PerfilForm.Meta.fields + ["cargo"]
+
+
+# Cada rol edita además sus propios datos (misma idea que FACTORIES)
+FORMULARIOS_PERFIL = {
+    Usuario.Rol.ESTUDIANTE: PerfilEstudianteForm,
+    Usuario.Rol.DOCENTE: PerfilDocenteForm,
+    Usuario.Rol.ADMINISTRADOR: PerfilAdministradorForm,
+}
+
+
+def formulario_perfil(usuario):
+    """Formulario de perfil según el tipo real del usuario."""
+    if type(usuario) is Usuario:
+        return PerfilForm
+    return FORMULARIOS_PERFIL.get(usuario.rol, PerfilForm)
 
 
 class CrearCuentaForm(forms.Form):

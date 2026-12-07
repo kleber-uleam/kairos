@@ -15,7 +15,7 @@ from apps.notificaciones.patrones.observer import Evento
 
 from .builders.disponibilidad import DisponibilidadBuilder
 from .decoradores import rol_requerido, usuario_actual
-from .forms import CrearCuentaForm, LoginForm, PerfilForm, RegistroForm
+from .forms import CrearCuentaForm, LoginForm, RegistroForm, formulario_perfil
 from .models import Administrador, DisponibilidadDocente, Docente, Usuario
 from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
@@ -95,7 +95,8 @@ def perfil_view(request):
 
 @login_required
 def editar_perfil_view(request):
-    form = PerfilForm(request.POST or None, instance=request.user)
+    perfil = usuario_actual(request)
+    form = formulario_perfil(perfil)(request.POST or None, instance=perfil)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Tu perfil fue actualizado.")

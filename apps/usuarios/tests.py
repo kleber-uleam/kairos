@@ -135,14 +135,16 @@ class PerfilTest(TestCase):
 
     def test_editar_perfil(self):
         self.client.post(reverse("usuarios:editar_perfil"),
-                         {"first_name": "Ana", "last_name": "Mera", "email": "ana@uleam.edu.ec"})
+                         {"first_name": "Ana", "last_name": "Mera", "email": "ana@uleam.edu.ec",
+                          "semestre": 1})
         self.estudiante.refresh_from_db()
         self.assertEqual(self.estudiante.get_full_name(), "Ana Mera")
 
     def test_editar_perfil_no_acepta_correo_de_otro(self):
         Estudiante.objects.create_user(username="luis", email="luis@uleam.edu.ec")
         respuesta = self.client.post(reverse("usuarios:editar_perfil"),
-                                     {"first_name": "", "last_name": "", "email": "LUIS@uleam.edu.ec"})
+                                     {"first_name": "", "last_name": "", "email": "LUIS@uleam.edu.ec",
+                                      "semestre": 1})
         self.assertContains(respuesta, "ya lo usa otra cuenta")
 
     def test_cambiar_password_mantiene_la_sesion(self):
