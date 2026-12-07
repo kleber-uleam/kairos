@@ -19,10 +19,17 @@ class AccesoTest(TestCase):
                  ("est", Estudiante, "panel_estudiante")]
         for nombre, clase, destino in casos:
             with self.subTest(rol=nombre):
-                clase.objects.create_user(username=nombre, password="secreta123")
+                clase.objects.create_user(username=nombre, password="secreta123",
+                                          estado=Usuario.Estado.ACTIVA)
                 respuesta = self.client.post(reverse("usuarios:login"),
                     {"identificador": nombre, "password": "secreta123", "metodo": "password"})
                 self.assertRedirects(respuesta, reverse(destino))
+
+    def test_login_rechaza_cuenta_pendiente(self):
+        Estudiante.objects.create_user(username="nuevo", password="secreta123")
+        respuesta = self.client.post(reverse("usuarios:login"),
+            {"identificador": "nuevo", "password": "secreta123", "metodo": "password"})
+        self.assertContains(respuesta, "Tu cuenta aún no ha sido activada")
 
     def test_login_con_password_incorrecta_muestra_error(self):
         Estudiante.objects.create_user(username="est", password="secreta123")

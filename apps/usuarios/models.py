@@ -13,6 +13,7 @@ class Usuario(AbstractUser):
     class Estado(models.TextChoices):
         PENDIENTE = "pendiente", "Pendiente"
         ACTIVA = "activa", "Activa"
+        SUSPENDIDA = "suspendida", "Suspendida"
         BLOQUEADA = "bloqueada", "Bloqueada"
 
     # Cada subclase fija su rol (None = no fuerza nada)
@@ -50,8 +51,16 @@ class Estudiante(Usuario):
 
 
 class Docente(Usuario):
+    class Disponibilidad(models.TextChoices):
+        DISPONIBLE = "disponible", "Disponible"
+        NO_DISPONIBLE = "no_disponible", "No disponible"
+        LICENCIA = "licencia", "En licencia"
+
     ROL_FIJO = Usuario.Rol.DOCENTE
     especialidad = models.CharField(max_length=100, blank=True)
+    estado_disponibilidad = models.CharField(
+        max_length=20, choices=Disponibilidad.choices,
+        default=Disponibilidad.DISPONIBLE)
 
     def permisos_del_rol(self):
         return ["ver_horario", "gestionar_disponibilidad"]
