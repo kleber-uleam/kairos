@@ -92,3 +92,27 @@ class MejorasConflictosTest(TestCase):
         conflicto.refresh_from_db()
         self.assertEqual(conflicto.estado, Conflicto.Estado.PENDIENTE)
         self.assertIsNone(conflicto.fecha_resolucion)
+
+    def test_actualiza_descripcion_y_reabre_sin_duplicar(self):
+        segunda = self.crear_sesion(materia='Redes', hora_inicio=time(9), hora_fin=time(11))
+        conflictos.revisar(self.horario)
+        conflicto = Conflicto.objects.get(tipo=Conflicto.Tipo.AULA)
+        self.assertIn('Redes', conflicto.descripcion)
+        segunda.aula = '102'
+        segunda.save(update_fields=['aula'])
+        conflictos.resolver(conflicto)
+        segunda.aula = '101'
+        segunda.materia = 'Bases de datos'
+        segunda.hora_inicio = time(9, 15)
+        segunda.save(update_fields=['aula', 'materia', 'hora_inicio'])
+        conflictos.revisar(self.horario)
+        conflicto.refresh_from_db()
+        self.assertEqual(conflicto.estado, Conflicto.Estado.PENDIENTE)
+        self.assertIsNone(conflicto.fecha_resolucion)
+        self.assertIn('Bases de datos', conflicto.descripcion)
+        self.assertIn('09:15', conflicto.descripcion)
+        self.assertEqual(Conflicto.objects.count(), 3)
+        descripcion = conflicto.descripcion
+        conflictos.revisar(self.horario)
+        conflicto.refresh_from_db()
+        self.assertEqual(conflicto.descripcion, descripcion)

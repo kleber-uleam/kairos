@@ -3,7 +3,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from ..models import Conflicto
-from .estrategias import ConflictoDocente, ConflictoGrupo, ConflictoAula
+from .estrategias import ConflictoDocente, ConflictoGrupo, ConflictoAula, detalle
 from .repositorios import RepositorioSesionesDjango, RepositorioConflictos
 
 
@@ -48,14 +48,26 @@ class ConflictosFacade:
         encontrados = {}
         for sesion in horario.sesiones.select_related('horario', 'profesor'):
             for hallazgo in self.detector.detectar(horario, sesion, sesion.pk):
-                a, b = sorted((sesion.pk, hallazgo.sesion.pk))
+                primera, segunda = sorted((sesion, hallazgo.sesion), key=lambda s: s.pk)
+                a, b = primera.pk, segunda.pk
+                tipo = dict(Conflicto.Tipo.choices).get(hallazgo.tipo, hallazgo.tipo)
+                recurso = {Conflicto.Tipo.DOCENTE: str(primera.profesor),
+                           Conflicto.Tipo.GRUPO: primera.grupo,
+                           Conflicto.Tipo.AULA: primera.aula}.get(hallazgo.tipo, '')
+                descripcion = f'{tipo} {recurso}: {detalle(primera)} / {detalle(segunda)}.'
                 conflicto, _ = Conflicto.objects.get_or_create(
                     sesion_1_id=a, sesion_2_id=b, tipo=hallazgo.tipo,
-                    defaults={'descripcion': hallazgo.descripcion})
+                    defaults={'descripcion': descripcion})
+                campos = []
+                if conflicto.descripcion != descripcion:
+                    conflicto.descripcion = descripcion
+                    campos.append('descripcion')
                 if conflicto.estado == Conflicto.Estado.RESUELTO:
                     conflicto.estado = Conflicto.Estado.PENDIENTE
                     conflicto.fecha_resolucion = None
-                    conflicto.save(update_fields=['estado', 'fecha_resolucion'])
+                    campos.extend(['estado', 'fecha_resolucion'])
+                if campos:
+                    conflicto.save(update_fields=campos)
                 encontrados[conflicto.pk] = conflicto
         return list(encontrados.values())
 
