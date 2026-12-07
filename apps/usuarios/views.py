@@ -4,6 +4,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
@@ -17,6 +18,7 @@ from .forms import LoginForm, PerfilForm, RegistroForm
 from .models import Administrador, DisponibilidadDocente, Usuario
 from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
+from .services.estados import TransicionInvalida, estado_de
 from .services.permisos import permisos_de
 
 
@@ -133,11 +135,38 @@ def lista_usuarios_view(request):
             Q(username__icontains=q) | Q(first_name__icontains=q)
             | Q(last_name__icontains=q) | Q(email__icontains=q))
     return render(request, "usuarios/lista.html", {
-        "usuarios": usuarios,
+        "usuarios": [(u, _transiciones(u)) for u in usuarios],
         "filtros": filtros,
         "roles": Usuario.Rol.choices,
         "estados": Usuario.Estado.choices,
     })
+
+
+def _transiciones(usuario):
+    """Estados a los que puede pasar la cuenta, con su nombre para mostrar."""
+    nombres = dict(Usuario.Estado.choices)
+    return [(e, nombres[e]) for e in sorted(estado_de(usuario).transiciones_permitidas())]
+
+
+@rol_requerido("administrador")
+@require_POST
+def cambiar_estado_view(request, pk):
+    """Activa, suspende o bloquea una cuenta usando el State de la cuenta."""
+    usuario = get_object_or_404(Usuario, pk=pk)
+    nuevo = request.POST.get("estado", "")
+    if usuario.pk == request.user.pk:
+        messages.error(request, "No puedes cambiar el estado de tu propia cuenta.")
+    else:
+        try:
+            estado_de(usuario).cambiar_a(usuario, nuevo)
+        except (TransicionInvalida, KeyError) as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, f"{usuario.username}: cuenta {usuario.get_estado_display().lower()}.")
+    volver = request.POST.get("volver", "")
+    if not url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}):
+        volver = "usuarios:lista"
+    return redirect(volver)
 
 
 # --------------------------------------------------------------------------
