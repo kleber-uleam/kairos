@@ -4,16 +4,12 @@ from .models import Usuario
 
 
 class RegistroForm(forms.Form):
-    """Datos mínimos para crear una cuenta de cualquiera de los tres roles."""
+    """Registro público: solo crea estudiantes.
 
-    ROLES = [
-        (Usuario.Rol.ESTUDIANTE, "Estudiante"),
-        (Usuario.Rol.DOCENTE, "Docente"),
-        (Usuario.Rol.ADMINISTRADOR, "Administrador"),
-    ]
+    Las cuentas de docentes y administradores las crea un administrador,
+    así nadie puede darse permisos de administración a sí mismo.
+    """
 
-    rol = forms.ChoiceField(choices=ROLES, initial=Usuario.Rol.ESTUDIANTE,
-                            label="Rol")
     username = forms.CharField(max_length=150, label="Nombre de usuario")
     email = forms.EmailField(required=False, label="Correo institucional")
     password1 = forms.CharField(widget=forms.PasswordInput, label="Contraseña")

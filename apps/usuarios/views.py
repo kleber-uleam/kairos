@@ -59,7 +59,7 @@ def registro_view(request):
     if request.method == "POST" and form.is_valid():
         try:
             AccesoFacade().registrar_usuario(
-                form.cleaned_data["rol"],
+                Usuario.Rol.ESTUDIANTE,
                 form.cleaned_data["username"],
                 form.cleaned_data["password1"],
                 email=form.cleaned_data.get("email", ""),
