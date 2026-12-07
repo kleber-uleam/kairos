@@ -1,6 +1,8 @@
+import csv
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -82,3 +84,27 @@ def revisar_view(request, pk):
     encontrados = conflictos.revisar(horario)
     messages.success(request, f"Revisión completa: {len(encontrados)} conflicto(s).")
     return redirect("conflictos:lista")
+
+
+def celda_csv(valor):
+    texto = str(valor)
+    if texto.lstrip().startswith(('=', '+', '-', '@')) or texto.startswith(('\t', '\r', '\n')):
+        return "'" + texto
+    return texto
+
+
+@rol_requerido("administrador")
+def exportar_view(request):
+    try:
+        filtros = filtros_consulta(request)
+    except ValidationError as error:
+        return HttpResponseBadRequest(" ".join(error.messages))
+    respuesta = HttpResponse(content_type='text/csv; charset=utf-8')
+    respuesta['Content-Disposition'] = 'attachment; filename="conflictos.csv"'
+    escritor = csv.writer(respuesta)
+    escritor.writerow(['ID', 'Periodo', 'Tipo', 'Estado', 'Descripcion'])
+    for conflicto in conflictos.consultar(**filtros):
+        escritor.writerow([celda_csv(valor) for valor in (
+            conflicto.pk, conflicto.sesion_1.horario.periodo, conflicto.tipo,
+            conflicto.estado, conflicto.descripcion)])
+    return respuesta

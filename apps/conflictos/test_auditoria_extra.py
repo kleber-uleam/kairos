@@ -86,3 +86,18 @@ class AuditoriaExtraTest(TestCase):
         respuesta = self.client.get(reverse('conflictos:lista'), {'tipo': 'aula'})
         self.assertEqual(respuesta.context['total'], 1)
         self.assertEqual(respuesta.context['resumen'], {'docente': 0, 'grupo': 0, 'aula': 1})
+
+    def test_csv_filtrado_y_protegido(self):
+        import csv
+        registro = self.registro('aula')
+        registro.descripcion = '=1+1'
+        registro.save(update_fields=['descripcion'])
+        self.registro('grupo')
+        self.iniciar_admin()
+        respuesta = self.client.get(reverse('conflictos:exportar'), {'tipo': 'aula'})
+        self.assertEqual(respuesta.status_code, 200)
+        filas = list(csv.reader(StringIO(respuesta.content.decode('utf-8'))))
+        self.assertEqual(len(filas), 2)
+        self.assertEqual(filas[1][-1], "'=1+1")
+        self.client.force_login(Estudiante.objects.create_user(username='est_extra'))
+        self.assertEqual(self.client.get(reverse('conflictos:exportar')).status_code, 302)
