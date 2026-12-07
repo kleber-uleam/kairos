@@ -15,9 +15,14 @@ class EstadoCuenta(ABC):
     @abstractmethod
     def transiciones_permitidas(self) -> set[str]: ...
 
-    def cambiar_a(self, usuario, nuevo: str):
+    def cambiar_a(self, usuario, nuevo: str, motivo: str = "", por=None):
         if nuevo not in self.transiciones_permitidas():
             raise TransicionInvalida(
                 f"No se puede pasar de {self.nombre} a {nuevo}")
+        anterior = usuario.estado
         usuario.estado = nuevo
         usuario.save(update_fields=["estado"])
+        from apps.usuarios.models import CambioEstadoCuenta
+        CambioEstadoCuenta.objects.create(usuario=usuario, anterior=anterior,
+                                          nuevo=nuevo, motivo=motivo,
+                                          realizado_por=por)

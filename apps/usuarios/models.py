@@ -110,3 +110,22 @@ class DisponibilidadDocente(models.Model):
                                  default=Modalidad.PRESENCIAL)
     def __str__(self):
         return f"{self.docente} - {self.get_dia_display()} {self.hora_inicio}-{self.hora_fin}"
+
+
+class CambioEstadoCuenta(models.Model):
+    """Historial: quién cambió el estado de una cuenta, cuándo y por qué."""
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE,
+                                related_name="cambios_estado")
+    anterior = models.CharField(max_length=20, choices=Usuario.Estado.choices)
+    nuevo = models.CharField(max_length=20, choices=Usuario.Estado.choices)
+    motivo = models.CharField(max_length=200, blank=True)
+    realizado_por = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True,
+                                      blank=True, related_name="+")
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-fecha", "-pk"]
+
+    def __str__(self):
+        return f"{self.usuario.username}: {self.anterior} -> {self.nuevo}"

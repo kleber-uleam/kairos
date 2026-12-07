@@ -29,7 +29,8 @@ class AccesoFacade:
             raise AccesoError(str(e))
 
         cuenta = fabrica.crear_cuenta(username, password, email=email, **extra)
-        estado_de(cuenta.usuario).cambiar_a(cuenta.usuario, Usuario.Estado.ACTIVA)
+        estado_de(cuenta.usuario).cambiar_a(cuenta.usuario, Usuario.Estado.ACTIVA,
+                                            motivo="Cuenta creada")
         if email:
             self._notificador.enviar(email, "Bienvenido a Kairós",
                                      f"Hola {username}, tu cuenta fue creada.")

@@ -149,7 +149,8 @@ def lista_usuarios_view(request):
 @rol_requerido("administrador")
 def detalle_usuario_view(request, pk):
     usuario = get_object_or_404(Usuario, pk=pk).especializado()
-    contexto = {"usuario": usuario, "transiciones": _transiciones(usuario)}
+    contexto = {"usuario": usuario, "transiciones": _transiciones(usuario),
+                "historial": usuario.cambios_estado.select_related("realizado_por")[:20]}
     if isinstance(usuario, Docente):
         # Lo que el docente declaró, para tenerlo a mano al armar horarios
         contexto["franjas"] = usuario.disponibilidades.order_by("dia", "hora_inicio")
@@ -216,7 +217,8 @@ def cambiar_estado_view(request, pk):
         messages.error(request, "No puedes cambiar el estado de tu propia cuenta.")
     else:
         try:
-            estado_de(usuario).cambiar_a(usuario, nuevo)
+            estado_de(usuario).cambiar_a(usuario, nuevo, por=request.user,
+                                         motivo=request.POST.get("motivo", "").strip()[:200])
         except (TransicionInvalida, KeyError) as error:
             messages.error(request, str(error))
         else:

@@ -31,12 +31,18 @@
             {% endif %}
         </dl>
 
-        {% if usuario.pk != request.user.pk %}
-        <div class="grupo-botones margen-arriba">
+        {% if usuario.pk != request.user.pk and transiciones %}
+        <div class="campo margen-arriba">
+            <label class="etiqueta" for="motivo">Motivo del cambio (opcional)</label>
+            <input class="entrada" id="motivo" type="text" maxlength="200">
+        </div>
+        <div class="grupo-botones">
             {% for valor, nombre in transiciones %}
-            <form method="post" action="{% url 'usuarios:cambiar_estado' usuario.pk %}">
+            <form method="post" action="{% url 'usuarios:cambiar_estado' usuario.pk %}"
+                  onsubmit="this.motivo.value = document.getElementById('motivo').value">
                 {% csrf_token %}
                 <input type="hidden" name="estado" value="{{ valor }}">
+                <input type="hidden" name="motivo" value="">
                 <input type="hidden" name="volver" value="{{ request.get_full_path }}">
                 <button type="submit" class="boton {% if valor == 'activa' %}boton--secundario{% else %}boton--peligro{% endif %} boton--pequeno">
                     {% if valor == "activa" %}Activar{% elif valor == "suspendida" %}Suspender{% elif valor == "bloqueada" %}Bloquear{% else %}{{ nombre }}{% endif %}
@@ -45,6 +51,27 @@
             {% endfor %}
         </div>
         {% endif %}
+    </div>
+
+    <div class="tarjeta margen-arriba">
+        <h2 class="margen-0">Historial de la cuenta</h2>
+        <div class="tabla-envoltura margen-arriba">
+            <table>
+                <thead><tr><th scope="col">Fecha</th><th scope="col">Cambio</th><th scope="col">Motivo</th><th scope="col">Por</th></tr></thead>
+                <tbody>
+                    {% for cambio in historial %}
+                    <tr>
+                        <td>{{ cambio.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cambio.get_anterior_display }} → {{ cambio.get_nuevo_display }}</td>
+                        <td>{{ cambio.motivo|default:"—" }}</td>
+                        <td>{{ cambio.realizado_por.username|default:"Sistema" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">Sin cambios registrados.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
     {% if usuario.rol == "docente" %}
