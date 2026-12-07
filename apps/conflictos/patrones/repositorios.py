@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from django.db.models import Q
+from django.db.models import F, Q
 from apps.horarios.models import Horario, SesionClase
 from ..models import Conflicto
 
@@ -16,6 +16,7 @@ class RepositorioSesionesDjango(RepositorioSesiones):
             Q(horario=horario) | Q(horario__estado=Horario.Estado.PUBLICADO),
             horario__periodo=horario.periodo, dia=datos.dia,
             hora_inicio__lt=datos.hora_fin, hora_fin__gt=datos.hora_inicio,
+        ).filter(hora_inicio__lt=F("hora_fin")
         ).select_related('horario', 'profesor').order_by('hora_inicio', 'pk')
         if excluir is not None:
             sesiones = sesiones.exclude(pk=excluir)

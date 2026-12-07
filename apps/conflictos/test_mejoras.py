@@ -53,3 +53,10 @@ class MejorasConflictosTest(TestCase):
             nombre='Virtual', modalidad=Horario.Modalidad.VIRTUAL)
         tipos = {h.tipo for h in DetectorConflictos().detectar(virtual, self.datos)}
         self.assertEqual(tipos, {Conflicto.Tipo.DOCENTE, Conflicto.Tipo.GRUPO})
+
+    def test_sesiones_existentes_invalidas_no_generan_cruces(self):
+        for inicio, fin in [(time(9), time(9)), (time(9, 30), time(8, 30))]:
+            self.crear_sesion(hora_inicio=inicio, hora_fin=fin)
+        hallazgos = DetectorConflictos().detectar(self.horario, self.datos)
+        self.assertEqual(len(hallazgos), 3)
+        self.assertEqual({h.sesion.pk for h in hallazgos}, {self.sesion.pk})
