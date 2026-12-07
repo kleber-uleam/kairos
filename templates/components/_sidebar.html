@@ -22,6 +22,12 @@
             <a class="panel-nav__enlace" href="{% url 'conflictos:lista' %}"
                {% if seccion == "conflictos" %}aria-current="page"{% endif %}>Conflictos</a>
         </li>
+        {% if rol == "administrador" %}
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'usuarios:lista' %}"
+               {% if seccion == "usuarios" %}aria-current="page"{% endif %}>Usuarios</a>
+        </li>
+        {% endif %}
         <li>
             <a class="panel-nav__enlace" href="{% url 'usuarios:disponibilidad' %}"
                {% if seccion == "disponibilidad" %}aria-current="page"{% endif %}>Disponibilidad</a>

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titulo %}{{ usuario.username }} · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">{{ usuario.get_full_name|default:usuario.username }}</h1>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            {% if usuario.pk != request.user.pk %}
+            <a class="boton boton--secundario" href="{% url 'usuarios:restablecer_password' usuario.pk %}">Restablecer contraseña</a>
+            {% endif %}
+            <a class="boton boton--fantasma" href="{% url 'usuarios:lista' %}">Volver a usuarios</a>
+        </div>
+    </div>
+
+    <div class="tarjeta margen-arriba">
+        <dl class="lista-datos">
+            <dt>Usuario</dt><dd>{{ usuario.username }}</dd>
+            <dt>Correo</dt><dd>{{ usuario.email|default:"—" }}</dd>
+            <dt>Rol</dt><dd>{{ usuario.get_rol_display }}</dd>
+            <dt>Estado de la cuenta</dt><dd>{{ usuario.get_estado_display }}</dd>
+            <dt>Último acceso</dt><dd>{{ usuario.last_login|default:"Nunca" }}</dd>
+            <dt>Registrado</dt><dd>{{ usuario.date_joined|date:"d/m/Y" }}</dd>
+            {% if usuario.rol == "estudiante" %}
+            <dt>Carrera</dt><dd>{{ usuario.carrera|default:"—" }}</dd>
+            <dt>Semestre</dt><dd>{{ usuario.semestre }}</dd>
+            {% elif usuario.rol == "docente" %}
+            <dt>Especialidad</dt><dd>{{ usuario.especialidad|default:"—" }}</dd>
+            {% elif usuario.rol == "administrador" %}
+            <dt>Cargo</dt><dd>{{ usuario.cargo|default:"—" }}</dd>
+            {% endif %}
+        </dl>
+
+        {% if usuario.pk != request.user.pk and transiciones %}
+        <div class="campo margen-arriba">
+            <label class="etiqueta" for="motivo">Motivo del cambio (opcional)</label>
+            <input class="entrada" id="motivo" type="text" maxlength="200">
+        </div>
+        <div class="grupo-botones">
+            {% for valor, nombre in transiciones %}
+            <form method="post" action="{% url 'usuarios:cambiar_estado' usuario.pk %}"
+                  onsubmit="this.motivo.value = document.getElementById('motivo').value">
+                {% csrf_token %}
+                <input type="hidden" name="estado" value="{{ valor }}">
+                <input type="hidden" name="motivo" value="">
+                <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+                <button type="submit" class="boton {% if valor == 'activa' %}boton--secundario{% else %}boton--peligro{% endif %} boton--pequeno">
+                    {% if valor == "activa" %}Activar{% elif valor == "suspendida" %}Suspender{% elif valor == "bloqueada" %}Bloquear{% else %}{{ nombre }}{% endif %}
+                </button>
+            </form>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="tarjeta margen-arriba">
+        <h2 class="margen-0">Historial de la cuenta</h2>
+        <div class="tabla-envoltura margen-arriba">
+            <table>
+                <thead><tr><th scope="col">Fecha</th><th scope="col">Cambio</th><th scope="col">Motivo</th><th scope="col">Por</th></tr></thead>
+                <tbody>
+                    {% for cambio in historial %}
+                    <tr>
+                        <td>{{ cambio.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cambio.get_anterior_display }} → {{ cambio.get_nuevo_display }}</td>
+                        <td>{{ cambio.motivo|default:"—" }}</td>
+                        <td>{{ cambio.realizado_por.username|default:"Sistema" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">Sin cambios registrados.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if usuario.rol == "docente" %}
+    <div class="tarjeta margen-arriba">
+        <h2 class="margen-0">Disponibilidad declarada</h2>
+        <p class="margen-arriba">Estado: <strong>{{ usuario.get_estado_disponibilidad_display }}</strong> ·
+            <strong>{{ total_horas }} h</strong> por semana.</p>
+        <div class="tabla-envoltura">
+            <table>
+                <thead><tr><th scope="col">Día</th><th scope="col">Franja</th><th scope="col">Modalidad</th></tr></thead>
+                <tbody>
+                    {% for franja in franjas %}
+                    <tr>
+                        <td>{{ franja.get_dia_display }}</td>
+                        <td>{{ franja.hora_inicio|time:"H:i" }} – {{ franja.hora_fin|time:"H:i" }}</td>
+                        <td>{{ franja.get_modalidad_display }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3">El docente no ha declarado franjas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

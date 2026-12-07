@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Editar franja · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="tarjeta">
+        <h1>Editar franja</h1>
+        <p class="texto-muted">Las franjas deben estar entre las 07:00 y las 21:00 y no pueden cruzarse con otras tuyas.</p>
+        <form method="post" class="margen-arriba" data-enviando>
+            {% csrf_token %}
+            <div class="campo">
+                <label class="etiqueta" for="dia">Día</label>
+                <select id="dia" name="dia" required>
+                    {% for valor, nombre in dias %}
+                    <option value="{{ valor }}"{% if valor == franja.dia %} selected{% endif %}>{{ nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="campo">
+                <label class="etiqueta" for="hora_inicio">Hora de inicio</label>
+                <input type="time" id="hora_inicio" name="hora_inicio" min="07:00" max="21:00" value="{{ franja.hora_inicio|time:'H:i' }}" required>
+            </div>
+            <div class="campo">
+                <label class="etiqueta" for="hora_fin">Hora de fin</label>
+                <input type="time" id="hora_fin" name="hora_fin" min="07:00" max="21:00" value="{{ franja.hora_fin|time:'H:i' }}" required>
+            </div>
+            <div class="campo">
+                <label class="etiqueta" for="modalidad">Modalidad</label>
+                <select id="modalidad" name="modalidad">
+                    {% for valor, nombre in modalidades %}
+                    <option value="{{ valor }}"{% if valor == franja.modalidad %} selected{% endif %}>{{ nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="grupo-botones margen-arriba">
+                <button type="submit" class="boton boton--primario">Guardar cambios</button>
+                <a class="boton boton--fantasma" href="{% url 'usuarios:disponibilidad' %}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
