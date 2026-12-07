@@ -109,3 +109,12 @@ class AuditoriaExtraTest(TestCase):
             datos = [(c.sesion_1.profesor.username, c.sesion_2.profesor.username,
                       c.sesion_1.horario.periodo) for c in conflictos.consultar()]
         self.assertEqual(len(datos), 2)
+
+    def test_restricciones_de_pares_en_base_de_datos(self):
+        from django.db import IntegrityError, transaction
+        self.registro()
+        for a, b in ((self.a, self.b), (self.b, self.a), (self.a, self.a)):
+            with self.subTest(a=a.pk, b=b.pk):
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    Conflicto.objects.create(sesion_1=a, sesion_2=b, tipo='aula', descripcion='Duplicado')
+        self.assertEqual(Conflicto.objects.count(), 1)
