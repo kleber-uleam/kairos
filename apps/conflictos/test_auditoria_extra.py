@@ -1,0 +1,49 @@
+from datetime import time, timedelta
+from io import StringIO
+from unittest.mock import Mock
+
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.horarios.models import Horario, SesionClase
+from apps.usuarios.models import Administrador, Docente, Estudiante
+from .models import Conflicto
+from .services import ConflictosFacade, conflictos
+from .patrones.clasificacion import PrioridadPorTipo
+
+
+class AuditoriaExtraTest(TestCase):
+    def setUp(self):
+        self.docente = Docente.objects.create_user(username='docente_extra')
+        self.horario = Horario.objects.create(periodo='2026-2', nombre='Software')
+        self.a = self.sesion(self.horario)
+        self.b = self.sesion(self.horario, materia='Redes')
+
+    def sesion(self, horario, **cambios):
+        datos = dict(horario=horario, materia='Programación', profesor=self.docente,
+                     grupo='A', aula='101', dia=1, hora_inicio=time(8), hora_fin=time(10))
+        datos.update(cambios)
+        return SesionClase.objects.create(**datos)
+
+    def registro(self, tipo='aula'):
+        return Conflicto.objects.create(sesion_1=self.a, sesion_2=self.b,
+                                        tipo=tipo, descripcion='Cruce')
+
+    def iniciar_admin(self):
+        self.client.force_login(Administrador.objects.create_user(username='admin_extra'))
+
+    def test_fachada_delega_persistencia(self):
+        registro = self.registro()
+        self.b.aula = '102'
+        self.b.save(update_fields=['aula'])
+        repositorio = Mock()
+        repositorio.obtener_para_resolver.return_value = registro
+        registro.sesion_2 = self.b
+        fachada = ConflictosFacade(repositorio=repositorio)
+        fachada.resolver(registro)
+        repositorio.obtener_para_resolver.assert_called_once_with(registro.pk)
+        repositorio.guardar.assert_called_once_with(registro, ['estado', 'fecha_resolucion'])
+        registro.refresh_from_db()
+        self.assertEqual(registro.estado, Conflicto.Estado.PENDIENTE)

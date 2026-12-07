@@ -23,7 +23,36 @@ class RepositorioSesionesDjango(RepositorioSesiones):
         return sesiones
 
 
-class RepositorioConflictos:
+class AlmacenConflictos(ABC):
+    @abstractmethod
+    def consultar(self, **filtros):
+        pass
+
+    @abstractmethod
+    def obtener_o_crear(self, primera, segunda, tipo, descripcion):
+        pass
+
+    @abstractmethod
+    def obtener_para_resolver(self, pk):
+        pass
+
+    @abstractmethod
+    def guardar(self, conflicto, campos):
+        pass
+
+
+class RepositorioConflictos(AlmacenConflictos):
+    def obtener_o_crear(self, primera, segunda, tipo, descripcion):
+        return Conflicto.objects.get_or_create(
+            sesion_1_id=primera, sesion_2_id=segunda, tipo=tipo,
+            defaults={'descripcion': descripcion})
+
+    def obtener_para_resolver(self, pk):
+        return Conflicto.objects.select_for_update().get(pk=pk)
+
+    def guardar(self, conflicto, campos):
+        conflicto.save(update_fields=campos)
+
     def consultar(self, periodo=None, tipo=None, estado=None, sesion=None):
         consulta = Conflicto.objects.select_related('sesion_1__horario', 'sesion_2__horario')
         if periodo:

@@ -55,9 +55,7 @@ class ConflictosFacade:
                            Conflicto.Tipo.GRUPO: primera.grupo,
                            Conflicto.Tipo.AULA: primera.aula}.get(hallazgo.tipo, '')
                 descripcion = f'{tipo} {recurso}: {detalle(primera)} / {detalle(segunda)}.'
-                conflicto, _ = Conflicto.objects.get_or_create(
-                    sesion_1_id=a, sesion_2_id=b, tipo=hallazgo.tipo,
-                    defaults={'descripcion': descripcion})
+                conflicto, _ = self.repositorio.obtener_o_crear(a, b, hallazgo.tipo, descripcion)
                 campos = []
                 if conflicto.descripcion != descripcion:
                     conflicto.descripcion = descripcion
@@ -67,7 +65,7 @@ class ConflictosFacade:
                     conflicto.fecha_resolucion = None
                     campos.extend(['estado', 'fecha_resolucion'])
                 if campos:
-                    conflicto.save(update_fields=campos)
+                    self.repositorio.guardar(conflicto, campos)
                 encontrados[conflicto.pk] = conflicto
         return list(encontrados.values())
 
@@ -84,7 +82,7 @@ class ConflictosFacade:
     @transaction.atomic
     def resolver(self, conflicto):
         """Confirma la resolución después de que horarios corrija la sesión."""
-        conflicto = Conflicto.objects.select_for_update().get(pk=conflicto.pk)
+        conflicto = self.repositorio.obtener_para_resolver(conflicto.pk)
         a, b = conflicto.sesion_1, conflicto.sesion_2
         # Comparación directa: no depende de si el otro horario es borrador.
         cruce = (a.horario.periodo == b.horario.periodo and a.dia == b.dia
@@ -98,7 +96,7 @@ class ConflictosFacade:
         if conflicto.estado != Conflicto.Estado.RESUELTO:
             conflicto.estado = Conflicto.Estado.RESUELTO
             conflicto.fecha_resolucion = timezone.now()
-            conflicto.save(update_fields=['estado', 'fecha_resolucion'])
+            self.repositorio.guardar(conflicto, ['estado', 'fecha_resolucion'])
         return conflicto
 
 
