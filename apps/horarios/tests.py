@@ -57,6 +57,14 @@ class VistasHorarioTest(BaseHorario):
         respuesta = self.client.get(reverse("horarios:rejilla", args=[self.horario.pk]))
         self.assertContains(respuesta, "Programación OO")
 
+    def test_rejilla_no_usa_la_clase_del_sistema_de_columnas(self):
+        # .rejilla es el sistema de columnas (display: grid) de base.css;
+        # si la tabla semanal la usa, los días y las sesiones se desarman.
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
+        respuesta = self.client.get(reverse("horarios:rejilla", args=[self.horario.pk]))
+        self.assertContains(respuesta, '<table class="rejilla-semanal">')
+        self.assertNotContains(respuesta, '<table class="rejilla">')
+
 
 class ConsultasTest(TestCase):
     def setUp(self):
