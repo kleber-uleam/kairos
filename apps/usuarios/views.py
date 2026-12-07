@@ -15,6 +15,7 @@ from .forms import LoginForm, RegistroForm
 from .models import Administrador, DisponibilidadDocente, Usuario
 from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
+from .services.permisos import permisos_de
 
 
 def inicio_view(request):
@@ -68,6 +69,19 @@ def registro_view(request):
             messages.success(request, "Tu cuenta fue creada. Ya puedes iniciar sesión.")
             return redirect("usuarios:login")
     return render(request, "usuarios/registro.html", {"form": form})
+
+
+# --------------------------------------------------------------------------
+# Perfil
+# --------------------------------------------------------------------------
+
+@login_required
+def perfil_view(request):
+    perfil = usuario_actual(request)
+    return render(request, "usuarios/perfil.html", {
+        "perfil": perfil,
+        "permisos": permisos_de(perfil).permisos(),
+    })
 
 
 # --------------------------------------------------------------------------

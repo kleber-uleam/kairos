@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Mi perfil · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Mi perfil</h1>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--fantasma" href="{% url 'usuarios:inicio' %}">Volver al panel</a>
+        </div>
+    </div>
+
+    <div class="tarjeta margen-arriba">
+        <dl class="lista-datos">
+            <dt>Usuario</dt><dd>{{ perfil.username }}</dd>
+            <dt>Nombre</dt><dd>{{ perfil.get_full_name|default:"—" }}</dd>
+            <dt>Correo</dt><dd>{{ perfil.email|default:"—" }}</dd>
+            <dt>Rol</dt><dd>{{ perfil.get_rol_display }}</dd>
+            <dt>Estado de la cuenta</dt><dd>{{ perfil.get_estado_display }}</dd>
+            {% if perfil.rol == "estudiante" %}
+            <dt>Carrera</dt><dd>{{ perfil.carrera|default:"—" }}</dd>
+            <dt>Semestre</dt><dd>{{ perfil.semestre }}</dd>
+            {% elif perfil.rol == "docente" %}
+            <dt>Especialidad</dt><dd>{{ perfil.especialidad|default:"—" }}</dd>
+            <dt>Disponibilidad</dt><dd>{{ perfil.get_estado_disponibilidad_display }}</dd>
+            {% elif perfil.rol == "administrador" %}
+            <dt>Cargo</dt><dd>{{ perfil.cargo|default:"—" }}</dd>
+            {% endif %}
+            <dt>Permisos</dt><dd>{{ permisos|join:", " }}</dd>
+        </dl>
+    </div>
+</section>
+{% endblock %}
