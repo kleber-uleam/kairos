@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 from django.db import transaction
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 from ..models import Conflicto
 from .estrategias import ConflictoDocente, ConflictoGrupo, ConflictoAula, detalle
 from .repositorios import RepositorioSesionesDjango, RepositorioConflictos
+from .estados import estado_de
 
 
 @dataclass(frozen=True)
@@ -60,10 +60,7 @@ class ConflictosFacade:
                 if conflicto.descripcion != descripcion:
                     conflicto.descripcion = descripcion
                     campos.append('descripcion')
-                if conflicto.estado == Conflicto.Estado.RESUELTO:
-                    conflicto.estado = Conflicto.Estado.PENDIENTE
-                    conflicto.fecha_resolucion = None
-                    campos.extend(['estado', 'fecha_resolucion'])
+                campos.extend(estado_de(conflicto).al_detectar(conflicto))
                 if campos:
                     self.repositorio.guardar(conflicto, campos)
                 encontrados[conflicto.pk] = conflicto
@@ -93,10 +90,9 @@ class ConflictosFacade:
             raise ValidationError('No hay una estrategia para verificar este tipo de conflicto.')
         if cruce and any(e.detectar(a.horario, a, b) for e in estrategias):
             raise ValidationError('El conflicto todavía existe. ' + self.sugerir(conflicto))
-        if conflicto.estado != Conflicto.Estado.RESUELTO:
-            conflicto.estado = Conflicto.Estado.RESUELTO
-            conflicto.fecha_resolucion = timezone.now()
-            self.repositorio.guardar(conflicto, ['estado', 'fecha_resolucion'])
+        campos = estado_de(conflicto).al_confirmar(conflicto)
+        if campos:
+            self.repositorio.guardar(conflicto, campos)
         return conflicto
 
 

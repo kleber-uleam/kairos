@@ -47,3 +47,16 @@ class AuditoriaExtraTest(TestCase):
         repositorio.guardar.assert_called_once_with(registro, ['estado', 'fecha_resolucion'])
         registro.refresh_from_db()
         self.assertEqual(registro.estado, Conflicto.Estado.PENDIENTE)
+
+    def test_state_transiciones(self):
+        from .patrones.estados import estado_de
+        registro = self.registro()
+        self.assertEqual(estado_de(registro).al_detectar(registro), [])
+        self.assertEqual(estado_de(registro).al_confirmar(registro), ['estado', 'fecha_resolucion'])
+        self.assertEqual(registro.estado, Conflicto.Estado.RESUELTO)
+        fecha = registro.fecha_resolucion
+        self.assertEqual(estado_de(registro).al_confirmar(registro), [])
+        self.assertEqual(registro.fecha_resolucion, fecha)
+        self.assertEqual(estado_de(registro).al_detectar(registro), ['estado', 'fecha_resolucion'])
+        self.assertEqual(registro.estado, Conflicto.Estado.PENDIENTE)
+        self.assertIsNone(registro.fecha_resolucion)
