@@ -67,3 +67,39 @@ class PerfilForm(forms.ModelForm):
                 pk=self.instance.pk).exists():
             raise forms.ValidationError("Ese correo ya lo usa otra cuenta.")
         return email
+
+
+class CrearCuentaForm(forms.Form):
+    """El administrador crea cuentas de docentes y de otros administradores."""
+
+    ROLES = [
+        (Usuario.Rol.DOCENTE, "Docente"),
+        (Usuario.Rol.ADMINISTRADOR, "Administrador"),
+    ]
+
+    rol = forms.ChoiceField(choices=ROLES, label="Rol")
+    username = forms.CharField(max_length=150, label="Nombre de usuario")
+    first_name = forms.CharField(max_length=150, required=False, label="Nombres")
+    last_name = forms.CharField(max_length=150, required=False, label="Apellidos")
+    email = forms.EmailField(required=False, label="Correo institucional")
+    password1 = forms.CharField(widget=forms.PasswordInput, label="Contraseña inicial")
+    password2 = forms.CharField(widget=forms.PasswordInput,
+                                label="Repite la contraseña")
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if Usuario.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("Ese nombre de usuario ya existe.")
+        return username
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email", "").strip()
+        if email and Usuario.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Ese correo ya está registrado.")
+        return email
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("password1") != datos.get("password2"):
+            raise forms.ValidationError("Las contraseñas no coinciden.")
+        return datos

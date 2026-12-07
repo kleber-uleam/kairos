@@ -14,7 +14,7 @@ from apps.notificaciones.patrones.observer import Evento
 
 from .builders.disponibilidad import DisponibilidadBuilder
 from .decoradores import rol_requerido, usuario_actual
-from .forms import LoginForm, PerfilForm, RegistroForm
+from .forms import CrearCuentaForm, LoginForm, PerfilForm, RegistroForm
 from .models import Administrador, DisponibilidadDocente, Usuario
 from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
@@ -139,6 +139,30 @@ def lista_usuarios_view(request):
         "filtros": filtros,
         "roles": Usuario.Rol.choices,
         "estados": Usuario.Estado.choices,
+    })
+
+
+@rol_requerido("administrador")
+def crear_cuenta_view(request):
+    form = CrearCuentaForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        datos = form.cleaned_data
+        try:
+            cuenta = AccesoFacade().registrar_usuario(
+                datos["rol"], datos["username"], datos["password1"],
+                email=datos.get("email", ""),
+                first_name=datos.get("first_name", ""),
+                last_name=datos.get("last_name", ""),
+            )
+        except AccesoError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(request, f"Cuenta {cuenta.usuario.username} creada.")
+            return redirect("usuarios:lista")
+    return render(request, "usuarios/formulario.html", {
+        "form": form, "titulo": "Crear cuenta de docente o administrador",
+        "descripcion": "La cuenta queda activa y puede iniciar sesión de inmediato.",
+        "volver": "usuarios:lista", "boton": "Crear cuenta",
     })
 
 
