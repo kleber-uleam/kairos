@@ -118,3 +118,14 @@ class AuditoriaExtraTest(TestCase):
                 with self.assertRaises(IntegrityError), transaction.atomic():
                     Conflicto.objects.create(sesion_1=a, sesion_2=b, tipo='aula', descripcion='Duplicado')
         self.assertEqual(Conflicto.objects.count(), 1)
+
+    def test_resolucion_repetida_conserva_fecha(self):
+        registro = self.registro()
+        self.b.aula = '102'
+        self.b.save(update_fields=['aula'])
+        primera = conflictos.resolver(registro)
+        fecha = primera.fecha_resolucion
+        self.assertIsNotNone(fecha)
+        segunda = conflictos.resolver(registro)
+        self.assertEqual(segunda.fecha_resolucion, fecha)
+        self.assertEqual(segunda.estado, Conflicto.Estado.RESUELTO)
