@@ -17,7 +17,7 @@ class Hallazgo:
 class DetectorConflictos:
     def __init__(self, repositorio=None, estrategias=None):
         self.repositorio = repositorio if repositorio is not None else RepositorioSesionesDjango()
-        self.estrategias = estrategias if estrategias is not None else (
+        self.estrategias = tuple(estrategias) if estrategias is not None else (
             ConflictoDocente(), ConflictoGrupo(), ConflictoAula())
 
     def detectar(self, horario, datos, excluir=None):

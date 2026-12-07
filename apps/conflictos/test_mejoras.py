@@ -74,3 +74,10 @@ class MejorasConflictosTest(TestCase):
         with self.assertRaises(TypeError):
             Incompleta()
         self.assertEqual(ConflictoDocente().tipo, Conflicto.Tipo.DOCENTE)
+
+    def test_estrategias_iterables_se_pueden_reutilizar(self):
+        detector = DetectorConflictos(estrategias=(e for e in [ConflictoDocente()]))
+        for _ in range(2):
+            hallazgos = detector.detectar(self.horario, self.datos)
+            self.assertEqual(len(hallazgos), 1)
+            self.assertEqual(hallazgos[0].tipo, Conflicto.Tipo.DOCENTE)
