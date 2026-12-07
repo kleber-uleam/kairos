@@ -20,6 +20,18 @@ class RegistroForm(forms.Form):
     password2 = forms.CharField(widget=forms.PasswordInput,
                                 label="Repite la contraseña")
 
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if Usuario.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("Ese nombre de usuario ya existe.")
+        return username
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email", "").strip()
+        if email and Usuario.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Ese correo ya está registrado.")
+        return email
+
     def clean(self):
         datos = super().clean()
         if datos.get("password1") != datos.get("password2"):
