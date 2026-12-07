@@ -168,3 +168,77 @@ class PerfilTest(TestCase):
             "rol": "administrador", "username": "intruso", "semestre": 1,
             "password1": "Clave#2026x", "password2": "Clave#2026x"})
         self.assertEqual(Usuario.objects.get(username="intruso").rol, Usuario.Rol.ESTUDIANTE)
+
+
+class GestionUsuariosTest(TestCase):
+    def setUp(self):
+        self.admin = Administrador.objects.create_user(
+            username="admin", password="x", estado=Usuario.Estado.ACTIVA)
+        self.estudiante = Estudiante.objects.create_user(username="maria", first_name="María")
+        self.client.force_login(self.admin)
+
+    def test_lista_filtra_por_rol_y_busca(self):
+        Docente.objects.create_user(username="profe")
+        respuesta = self.client.get(reverse("usuarios:lista"), {"rol": "estudiante"})
+        self.assertContains(respuesta, "maria")
+        self.assertNotContains(respuesta, "profe")
+        self.assertContains(self.client.get(reverse("usuarios:lista"), {"q": "marí"}), "maria")
+
+    def test_lista_solo_para_administradores(self):
+        self.client.force_login(self.estudiante)
+        self.assertEqual(self.client.get(reverse("usuarios:lista")).status_code, 302)
+
+    def test_activar_y_suspender_cuenta(self):
+        url = reverse("usuarios:cambiar_estado", args=[self.estudiante.pk])
+        self.client.post(url, {"estado": Usuario.Estado.ACTIVA})
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.estado, Usuario.Estado.ACTIVA)
+        self.client.post(url, {"estado": Usuario.Estado.SUSPENDIDA})
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.estado, Usuario.Estado.SUSPENDIDA)
+
+    def test_transicion_no_permitida_no_cambia_el_estado(self):
+        url = reverse("usuarios:cambiar_estado", args=[self.estudiante.pk])
+        self.client.post(url, {"estado": Usuario.Estado.SUSPENDIDA})  # pendiente -> suspendida
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.estado, Usuario.Estado.PENDIENTE)
+
+    def test_no_puede_cambiar_su_propia_cuenta(self):
+        self.client.post(reverse("usuarios:cambiar_estado", args=[self.admin.pk]),
+                         {"estado": Usuario.Estado.BLOQUEADA})
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.estado, Usuario.Estado.ACTIVA)
+
+    def test_volver_no_redirige_a_otro_sitio(self):
+        respuesta = self.client.post(
+            reverse("usuarios:cambiar_estado", args=[self.estudiante.pk]),
+            {"estado": Usuario.Estado.ACTIVA, "volver": "https://otro-sitio.com/"})
+        self.assertEqual(respuesta.url, reverse("usuarios:lista"))
+
+    def test_cuenta_suspendida_no_inicia_sesion(self):
+        self.estudiante.set_password("secreta123")
+        self.estudiante.estado = Usuario.Estado.SUSPENDIDA
+        self.estudiante.save()
+        self.client.logout()
+        respuesta = self.client.post(reverse("usuarios:login"),
+            {"identificador": "maria", "password": "secreta123", "metodo": "password"})
+        self.assertContains(respuesta, "Tu cuenta está suspendida")
+
+    def test_crear_cuenta_de_docente_activa(self):
+        self.client.post(reverse("usuarios:crear"), {
+            "rol": "docente", "username": "luis", "first_name": "Luis",
+            "password1": "Clave#2026x", "password2": "Clave#2026x"})
+        docente = Docente.objects.get(username="luis")
+        self.assertEqual(docente.estado, Usuario.Estado.ACTIVA)
+        self.client.logout()
+        respuesta = self.client.post(reverse("usuarios:login"),
+            {"identificador": "luis", "password": "Clave#2026x", "metodo": "password"})
+        self.assertRedirects(respuesta, reverse("panel_docente"), fetch_redirect_response=False)
+
+    def test_menu_muestra_usuarios_solo_al_administrador(self):
+        self.assertContains(self.client.get(reverse("panel_administrador")),
+                            reverse("usuarios:lista"))
+        docente = Docente.objects.create_user(username="d", estado=Usuario.Estado.ACTIVA)
+        self.client.force_login(docente)
+        self.assertNotContains(self.client.get(reverse("panel_docente")),
+                               reverse("usuarios:lista"))
