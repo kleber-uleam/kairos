@@ -16,6 +16,8 @@ urlpatterns = [
     path("crear/", views.crear_cuenta_view, name="crear"),
     path("<int:pk>/estado/", views.cambiar_estado_view, name="cambiar_estado"),
     path("disponibilidad/", views.disponibilidad_view, name="disponibilidad"),
+    path("disponibilidad/<int:pk>/editar/", views.editar_disponibilidad_view,
+         name="editar_disponibilidad"),
     path("disponibilidad/<int:pk>/eliminar/", views.eliminar_disponibilidad_view,
          name="eliminar_disponibilidad"),
 ]

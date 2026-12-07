@@ -54,10 +54,13 @@
                     <td>{{ franja.hora_inicio|time:"H:i" }} – {{ franja.hora_fin|time:"H:i" }}</td>
                     <td>{{ franja.get_modalidad_display }}</td>
                     <td>
-                        <form method="post" action="{% url 'usuarios:eliminar_disponibilidad' franja.pk %}">
-                            {% csrf_token %}
-                            <button type="submit" class="boton boton--peligro boton--pequeno">Eliminar</button>
-                        </form>
+                        <div class="grupo-botones">
+                            <a class="boton boton--fantasma boton--pequeno" href="{% url 'usuarios:editar_disponibilidad' franja.pk %}">Editar</a>
+                            <form method="post" action="{% url 'usuarios:eliminar_disponibilidad' franja.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="boton boton--peligro boton--pequeno">Eliminar</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% empty %}

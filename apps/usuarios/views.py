@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -215,6 +216,34 @@ def eliminar_disponibilidad_view(request, pk):
     franja.delete()
     messages.success(request, "Franja de disponibilidad eliminada.")
     return redirect("usuarios:disponibilidad")
+
+
+@rol_requerido("docente")
+def editar_disponibilidad_view(request, pk):
+    docente = usuario_actual(request)
+    franja = get_object_or_404(docente.disponibilidades, pk=pk)
+    if request.method == "POST":
+        try:
+            # Se reemplaza la franja dentro de una transacción: si el Builder
+            # rechaza la nueva (jornada, solape...), la original se conserva.
+            with transaction.atomic():
+                franja.delete()
+                (DisponibilidadBuilder(docente)
+                 .dia(int(request.POST.get("dia", "")))
+                 .modalidad(request.POST.get("modalidad", franja.modalidad))
+                 .franja(request.POST.get("hora_inicio", ""),
+                         request.POST.get("hora_fin", ""))
+                 .build())
+        except (TypeError, ValueError) as error:
+            messages.error(request, str(error) or "Revisa el día y la franja.")
+            return redirect("usuarios:editar_disponibilidad", pk=pk)
+        messages.success(request, "Franja actualizada.")
+        return redirect("usuarios:disponibilidad")
+    return render(request, "usuarios/editar_franja.html", {
+        "franja": franja,
+        "dias": DisponibilidadDocente.DIAS,
+        "modalidades": DisponibilidadDocente.Modalidad.choices,
+    })
 
 
 def _declarar_disponibilidad(request, docente):
