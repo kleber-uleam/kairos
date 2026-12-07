@@ -9,7 +9,7 @@
             <a class="boton boton--fantasma" href="{% url 'panel_docente' %}">Volver al panel</a>
         </div>
     </div>
-    <p class="texto-muted">Declara las franjas en que puedes dar clase. Sin franjas declaradas, la administración puede programarte en cualquier horario.</p>
+    <p class="texto-muted">Declara las franjas en que puedes dar clase. Sin franjas declaradas, la administración puede programarte en cualquier horario. Las franjas deben estar entre las 07:00 y las 21:00.</p>
 
     <div class="tarjeta margen-arriba">
         <h2 class="margen-0">Declarar una franja</h2>
@@ -25,11 +25,11 @@
             </div>
             <div class="campo">
                 <label class="etiqueta" for="hora_inicio">Hora de inicio</label>
-                <input type="time" id="hora_inicio" name="hora_inicio" required>
+                <input type="time" id="hora_inicio" name="hora_inicio" min="07:00" max="21:00" required>
             </div>
             <div class="campo">
                 <label class="etiqueta" for="hora_fin">Hora de fin</label>
-                <input type="time" id="hora_fin" name="hora_fin" required>
+                <input type="time" id="hora_fin" name="hora_fin" min="07:00" max="21:00" required>
             </div>
             <div class="grupo-botones margen-arriba">
                 <button type="submit" class="boton boton--primario">Declarar disponibilidad</button>
