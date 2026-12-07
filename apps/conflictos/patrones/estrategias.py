@@ -26,7 +26,8 @@ class ConflictoGrupo(EstrategiaConflicto):
     tipo = Conflicto.Tipo.GRUPO
 
     def detectar(self, horario, datos, sesion):
-        if datos.grupo.strip().casefold() == sesion.grupo.strip().casefold():
+        grupo = datos.grupo.strip().casefold()
+        if grupo and grupo == sesion.grupo.strip().casefold():
             return f'Grupo {datos.grupo}: tiene otra clase de {detalle(sesion)}.'
 
 

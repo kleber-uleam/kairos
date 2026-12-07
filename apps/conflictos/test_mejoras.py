@@ -60,3 +60,9 @@ class MejorasConflictosTest(TestCase):
         hallazgos = DetectorConflictos().detectar(self.horario, self.datos)
         self.assertEqual(len(hallazgos), 3)
         self.assertEqual({h.sesion.pk for h in hallazgos}, {self.sesion.pk})
+
+    def test_grupos_vacios_no_son_un_grupo_compartido(self):
+        self.sesion.grupo = ' '
+        self.sesion.save(update_fields=['grupo'])
+        datos = replace(self.datos, grupo='', profesor=self.otro_profesor, aula='102')
+        self.assertEqual(DetectorConflictos().detectar(self.horario, datos), [])
