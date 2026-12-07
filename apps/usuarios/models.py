@@ -69,6 +69,17 @@ class Docente(Usuario):
     def agregar_disponibilidad(self, dia, inicio, fin):
         return self.disponibilidades.create(dia=dia, hora_inicio=inicio, hora_fin=fin)
 
+    def horas_disponibles(self):
+        """Total de horas declaradas en la semana y el detalle por día."""
+        por_dia = {}
+        for franja in self.disponibilidades.all():
+            minutos = ((franja.hora_fin.hour * 60 + franja.hora_fin.minute)
+                       - (franja.hora_inicio.hour * 60 + franja.hora_inicio.minute))
+            por_dia[franja.dia] = por_dia.get(franja.dia, 0) + minutos / 60
+        nombres = dict(DisponibilidadDocente.DIAS)
+        detalle = [(nombres[dia], round(horas, 2)) for dia, horas in sorted(por_dia.items())]
+        return round(sum(por_dia.values()), 2), detalle
+
     def esta_disponible(self, dia, hora):
         return self.disponibilidades.filter(
             dia=dia, hora_inicio__lte=hora, hora_fin__gt=hora

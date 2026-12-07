@@ -203,8 +203,11 @@ def disponibilidad_view(request):
     docente = usuario_actual(request)
     if request.method == "POST":
         return _declarar_disponibilidad(request, docente)
+    total_horas, horas_por_dia = docente.horas_disponibles()
     return render(request, "usuarios/disponibilidad.html", {
         "franjas": docente.disponibilidades.order_by("dia", "hora_inicio"),
+        "total_horas": total_horas,
+        "horas_por_dia": horas_por_dia,
         "dias": DisponibilidadDocente.DIAS,
     })
 
