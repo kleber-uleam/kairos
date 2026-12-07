@@ -132,3 +132,31 @@ class MejorasConflictosTest(TestCase):
             respuesta = self.client.get(reverse('conflictos:lista'), {'estado': 'resuelto'})
             self.assertEqual(respuesta.status_code, 200)
             alternativas.assert_not_called()
+
+    def test_operaciones_de_escritura_requieren_post_y_rol(self):
+        segunda = self.crear_sesion()
+        conflicto = Conflicto.objects.create(sesion_1=self.sesion, sesion_2=segunda,
+            tipo=Conflicto.Tipo.AULA, descripcion='Cruce')
+        urls = [reverse('conflictos:resolver', args=[conflicto.pk]),
+                reverse('conflictos:revisar', args=[self.horario.pk])]
+        admin = Administrador.objects.create_user(username='admin_permiso')
+        self.client.force_login(admin)
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.force_login(Estudiante.objects.create_user(username='est_permiso'))
+        for url in urls:
+            self.assertEqual(self.client.post(url).status_code, 302)
+        self.client.logout()
+        for url in urls:
+            self.assertEqual(self.client.post(url).status_code, 302)
+        conflicto.refresh_from_db()
+        self.assertEqual(conflicto.estado, Conflicto.Estado.PENDIENTE)
+        self.assertEqual(Conflicto.objects.count(), 1)
+
+    def test_revisar_crea_registros_desde_cero(self):
+        self.crear_sesion()
+        self.assertFalse(Conflicto.objects.exists())
+        self.client.force_login(Administrador.objects.create_user(username='admin_revision'))
+        respuesta = self.client.post(reverse('conflictos:revisar', args=[self.horario.pk]))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(Conflicto.objects.count(), 3)
