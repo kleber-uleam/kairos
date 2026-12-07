@@ -66,3 +66,11 @@ class MejorasConflictosTest(TestCase):
         self.sesion.save(update_fields=['grupo'])
         datos = replace(self.datos, grupo='', profesor=self.otro_profesor, aula='102')
         self.assertEqual(DetectorConflictos().detectar(self.horario, datos), [])
+
+    def test_estrategia_debe_declarar_tipo(self):
+        class Incompleta(EstrategiaConflicto):
+            def detectar(self, horario, datos, sesion):
+                return None
+        with self.assertRaises(TypeError):
+            Incompleta()
+        self.assertEqual(ConflictoDocente().tipo, Conflicto.Tipo.DOCENTE)

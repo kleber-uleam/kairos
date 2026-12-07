@@ -4,6 +4,11 @@ from apps.horarios.models import Horario
 
 
 class EstrategiaConflicto(ABC):
+    @property
+    @abstractmethod
+    def tipo(self):
+        """Identificador del tipo de conflicto que detecta la estrategia."""
+
     @abstractmethod
     def detectar(self, horario, datos, sesion):
         """Devuelve un mensaje o None si no existe conflicto."""
