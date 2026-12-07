@@ -21,7 +21,12 @@ class EstadoCuenta(ABC):
                 f"No se puede pasar de {self.nombre} a {nuevo}")
         anterior = usuario.estado
         usuario.estado = nuevo
-        usuario.save(update_fields=["estado"])
+        campos = ["estado"]
+        if nuevo == "activa":
+            # Al reactivar una cuenta se reinicia el contador de intentos fallidos
+            usuario.intentos_fallidos = 0
+            campos.append("intentos_fallidos")
+        usuario.save(update_fields=campos)
         from apps.usuarios.models import CambioEstadoCuenta
         CambioEstadoCuenta.objects.create(usuario=usuario, anterior=anterior,
                                           nuevo=nuevo, motivo=motivo,

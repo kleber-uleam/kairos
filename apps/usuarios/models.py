@@ -21,6 +21,7 @@ class Usuario(AbstractUser):
 
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.ESTUDIANTE)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
+    intentos_fallidos = models.PositiveSmallIntegerField(default=0)
 
     def save(self, *args, **kwargs):
         if self.ROL_FIJO:
