@@ -358,3 +358,58 @@ class SeguridadCuentaTest(TestCase):
             "carrera": "Software", "semestre": 4})
         self.estudiante.refresh_from_db()
         self.assertEqual((self.estudiante.carrera, self.estudiante.semestre), ("Software", 4))
+
+
+class AdministracionAvanzadaTest(TestCase):
+    def setUp(self):
+        self.admin = Administrador.objects.create_user(
+            username="admin", password="x", estado=Usuario.Estado.ACTIVA)
+        self.client.force_login(self.admin)
+
+    def test_detalle_muestra_datos_e_historial(self):
+        estudiante = Estudiante.objects.create_user(username="ana", carrera="Software")
+        self.client.post(reverse("usuarios:cambiar_estado", args=[estudiante.pk]),
+                         {"estado": Usuario.Estado.ACTIVA, "motivo": "Validó su matrícula"})
+        respuesta = self.client.get(reverse("usuarios:detalle", args=[estudiante.pk]))
+        self.assertContains(respuesta, "Software")
+        self.assertContains(respuesta, "Validó su matrícula")
+        cambio = estudiante.cambios_estado.get()
+        self.assertEqual(cambio.realizado_por_id, self.admin.pk)
+
+    def test_detalle_de_docente_muestra_su_disponibilidad(self):
+        docente = Docente.objects.create_user(username="profe")
+        docente.agregar_disponibilidad(2, time(8), time(11))
+        respuesta = self.client.get(reverse("usuarios:detalle", args=[docente.pk]))
+        self.assertContains(respuesta, "Martes")
+        self.assertContains(respuesta, "3,0 h")
+
+    def test_restablecer_contrasena_de_otro_usuario(self):
+        estudiante = Estudiante.objects.create_user(username="ana", password="vieja")
+        self.client.post(reverse("usuarios:restablecer_password", args=[estudiante.pk]),
+                         {"new_password1": "NuevaClave#2026", "new_password2": "NuevaClave#2026"})
+        estudiante.refresh_from_db()
+        self.assertTrue(estudiante.check_password("NuevaClave#2026"))
+
+    def test_no_restablece_su_propia_contrasena_desde_ahi(self):
+        respuesta = self.client.get(reverse("usuarios:restablecer_password", args=[self.admin.pk]))
+        self.assertRedirects(respuesta, reverse("usuarios:cambiar_password"))
+
+    def test_paginacion_conserva_los_filtros(self):
+        for i in range(25):
+            Estudiante.objects.create_user(username=f"est{i:02d}")
+        respuesta = self.client.get(reverse("usuarios:lista"), {"rol": "estudiante"})
+        self.assertContains(respuesta, "Página 1 de 2")
+        self.assertContains(respuesta, "rol=estudiante&pagina=2")
+
+    def test_exportar_csv_con_filtros(self):
+        Estudiante.objects.create_user(username="maría", first_name="María")
+        Docente.objects.create_user(username="profe")
+        respuesta = self.client.get(reverse("usuarios:exportar"), {"rol": "estudiante"})
+        texto = respuesta.content.decode("utf-8-sig")
+        self.assertIn("maría,María", texto)
+        self.assertNotIn("profe", texto)
+        self.assertIn("attachment", respuesta["Content-Disposition"])
+
+    def test_exportar_solo_para_administradores(self):
+        self.client.force_login(Docente.objects.create_user(username="d"))
+        self.assertEqual(self.client.get(reverse("usuarios:exportar")).status_code, 302)
