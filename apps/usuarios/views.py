@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.contrib.auth import logout
+from django.contrib.auth import logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
@@ -93,6 +94,20 @@ def editar_perfil_view(request):
         return redirect("usuarios:perfil")
     return render(request, "usuarios/formulario.html", {
         "form": form, "titulo": "Editar perfil", "volver": "usuarios:perfil",
+    })
+
+
+@login_required
+def cambiar_password_view(request):
+    form = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        usuario = form.save()
+        update_session_auth_hash(request, usuario)  # no cerrar la sesión actual
+        messages.success(request, "Tu contraseña fue cambiada.")
+        return redirect("usuarios:perfil")
+    return render(request, "usuarios/formulario.html", {
+        "form": form, "titulo": "Cambiar contraseña", "volver": "usuarios:perfil",
+        "boton": "Cambiar contraseña",
     })
 
 
