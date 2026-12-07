@@ -6,6 +6,9 @@
     <div class="barra-herramientas">
         <h1 class="margen-0">{{ usuario.get_full_name|default:usuario.username }}</h1>
         <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            {% if usuario.pk != request.user.pk %}
+            <a class="boton boton--secundario" href="{% url 'usuarios:restablecer_password' usuario.pk %}">Restablecer contraseña</a>
+            {% endif %}
             <a class="boton boton--fantasma" href="{% url 'usuarios:lista' %}">Volver a usuarios</a>
         </div>
     </div>

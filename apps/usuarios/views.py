@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth import logout, update_session_auth_hash
-from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -152,6 +152,25 @@ def detalle_usuario_view(request, pk):
     return render(request, "usuarios/detalle.html", {
         "usuario": usuario,
         "transiciones": _transiciones(usuario),
+    })
+
+
+@rol_requerido("administrador")
+def restablecer_password_view(request, pk):
+    """El administrador asigna una contraseña nueva a otra cuenta."""
+    usuario = get_object_or_404(Usuario, pk=pk)
+    if usuario.pk == request.user.pk:
+        messages.error(request, "Para tu propia cuenta usa Cambiar contraseña.")
+        return redirect("usuarios:cambiar_password")
+    form = SetPasswordForm(usuario, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Contraseña de {usuario.username} restablecida.")
+        return redirect("usuarios:detalle", pk=pk)
+    return render(request, "usuarios/formulario.html", {
+        "form": form, "titulo": f"Restablecer contraseña de {usuario.username}",
+        "descripcion": "Comunícale la nueva contraseña; podrá cambiarla desde Mi perfil.",
+        "volver": "usuarios:lista", "boton": "Restablecer",
     })
 
 
