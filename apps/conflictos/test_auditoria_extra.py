@@ -101,3 +101,11 @@ class AuditoriaExtraTest(TestCase):
         self.assertEqual(filas[1][-1], "'=1+1")
         self.client.force_login(Estudiante.objects.create_user(username='est_extra'))
         self.assertEqual(self.client.get(reverse('conflictos:exportar')).status_code, 302)
+
+    def test_consulta_precarga_docentes(self):
+        self.registro()
+        self.registro('grupo')
+        with self.assertNumQueries(1):
+            datos = [(c.sesion_1.profesor.username, c.sesion_2.profesor.username,
+                      c.sesion_1.horario.periodo) for c in conflictos.consultar()]
+        self.assertEqual(len(datos), 2)

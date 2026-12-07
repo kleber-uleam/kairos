@@ -54,7 +54,8 @@ class RepositorioConflictos(AlmacenConflictos):
         conflicto.save(update_fields=campos)
 
     def consultar(self, periodo=None, tipo=None, estado=None, sesion=None):
-        consulta = Conflicto.objects.select_related('sesion_1__horario', 'sesion_2__horario')
+        consulta = Conflicto.objects.select_related('sesion_1__horario', 'sesion_2__horario',
+                                                    'sesion_1__profesor', 'sesion_2__profesor')
         if periodo:
             consulta = consulta.filter(sesion_1__horario__periodo=periodo)
         if tipo:
