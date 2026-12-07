@@ -294,30 +294,32 @@ Rejilla lateral + contenido. Solo usa los tokens definidos en base.css.
     font-weight: 600;
 }
 
-/* Rejilla semanal --------------------------------------------------------- */
+/* Rejilla semanal ---------------------------------------------------------
+   Se llama "rejilla-semanal" para no chocar con .rejilla, el sistema de
+   columnas de base.css (display: grid), que desarmaba la tabla. */
 
-.rejilla-envoltura {
+.rejilla-semanal-envoltura {
     overflow-x: auto;
     background: var(--surface);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
 }
 
-.rejilla {
+.rejilla-semanal {
     width: 100%;
     border-collapse: collapse;
     min-width: 760px;
 }
 
-.rejilla th,
-.rejilla td {
+.rejilla-semanal th,
+.rejilla-semanal td {
     border-bottom: 1px solid var(--border-subtle);
     padding: var(--space-xs);
     vertical-align: top;
     text-align: left;
 }
 
-.rejilla thead th {
+.rejilla-semanal thead th {
     font-size: var(--fs-label-md);
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -325,7 +327,7 @@ Rejilla lateral + contenido. Solo usa los tokens definidos en base.css.
     background: var(--surface-container-low);
 }
 
-.rejilla__franja {
+.rejilla-semanal__franja {
     width: 7.5rem;
     font-size: var(--fs-body-sm);
     font-weight: 600;
@@ -333,12 +335,12 @@ Rejilla lateral + contenido. Solo usa los tokens definidos en base.css.
     white-space: nowrap;
 }
 
-.rejilla__celda {
+.rejilla-semanal__celda {
     min-width: 8.5rem;
     height: 3.5rem;
 }
 
-.rejilla__celda--conflicto {
+.rejilla-semanal__celda--conflicto {
     background: var(--status-conflict-soft);
 }
 
