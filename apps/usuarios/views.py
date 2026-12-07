@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -124,8 +125,8 @@ def cambiar_password_view(request):
 # Gestión de usuarios (administrador)
 # --------------------------------------------------------------------------
 
-@rol_requerido("administrador")
-def lista_usuarios_view(request):
+def _usuarios_filtrados(request):
+    """Usuarios según los filtros de la lista (se reutiliza en la exportación)."""
     filtros = {clave: request.GET.get(clave, "").strip()
                for clave in ("q", "rol", "estado")}
     usuarios = Usuario.objects.order_by("rol", "username")
@@ -138,8 +139,19 @@ def lista_usuarios_view(request):
         usuarios = usuarios.filter(
             Q(username__icontains=q) | Q(first_name__icontains=q)
             | Q(last_name__icontains=q) | Q(email__icontains=q))
+    return usuarios, filtros
+
+
+@rol_requerido("administrador")
+def lista_usuarios_view(request):
+    usuarios, filtros = _usuarios_filtrados(request)
+    pagina = Paginator(usuarios, 20).get_page(request.GET.get("pagina"))
+    consulta = request.GET.copy()
+    consulta.pop("pagina", None)
     return render(request, "usuarios/lista.html", {
-        "usuarios": [(u, _transiciones(u)) for u in usuarios],
+        "usuarios": [(u, _transiciones(u)) for u in pagina],
+        "pagina": pagina,
+        "consulta": consulta.urlencode(),
         "filtros": filtros,
         "roles": Usuario.Rol.choices,
         "estados": Usuario.Estado.choices,
