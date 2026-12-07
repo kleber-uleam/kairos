@@ -35,15 +35,17 @@ class RecursosFacade:
         return services.desinscribir_grupo(grupo, materia)
 
     # --- Reportes ---
-    def reporte(self, tipo, **filtros):
+    def reporte(self, nombre, /, **filtros):
+        """`nombre` va solo por posición: así un filtro llamado `tipo`
+        (el tipo de aula) no choca con el nombre del reporte."""
         reportes = {
             "aulas": selectors.reporte_aulas,
             "materias": selectors.reporte_materias,
             "grupos": selectors.reporte_grupos,
         }
-        if tipo not in reportes:
-            raise ValueError(f"Tipo de reporte no válido: {tipo}")
-        return reportes[tipo](**filtros)
+        if nombre not in reportes:
+            raise ValueError(f"Tipo de reporte no válido: {nombre}")
+        return reportes[nombre](**filtros)
 
 
 # Instancia lista para usar desde las vistas.
