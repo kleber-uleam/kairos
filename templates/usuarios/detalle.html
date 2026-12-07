@@ -46,5 +46,29 @@
         </div>
         {% endif %}
     </div>
+
+    {% if usuario.rol == "docente" %}
+    <div class="tarjeta margen-arriba">
+        <h2 class="margen-0">Disponibilidad declarada</h2>
+        <p class="margen-arriba">Estado: <strong>{{ usuario.get_estado_disponibilidad_display }}</strong> ·
+            <strong>{{ total_horas }} h</strong> por semana.</p>
+        <div class="tabla-envoltura">
+            <table>
+                <thead><tr><th scope="col">Día</th><th scope="col">Franja</th><th scope="col">Modalidad</th></tr></thead>
+                <tbody>
+                    {% for franja in franjas %}
+                    <tr>
+                        <td>{{ franja.get_dia_display }}</td>
+                        <td>{{ franja.hora_inicio|time:"H:i" }} – {{ franja.hora_fin|time:"H:i" }}</td>
+                        <td>{{ franja.get_modalidad_display }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3">El docente no ha declarado franjas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
 </section>
 {% endblock %}

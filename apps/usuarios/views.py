@@ -149,10 +149,12 @@ def lista_usuarios_view(request):
 @rol_requerido("administrador")
 def detalle_usuario_view(request, pk):
     usuario = get_object_or_404(Usuario, pk=pk).especializado()
-    return render(request, "usuarios/detalle.html", {
-        "usuario": usuario,
-        "transiciones": _transiciones(usuario),
-    })
+    contexto = {"usuario": usuario, "transiciones": _transiciones(usuario)}
+    if isinstance(usuario, Docente):
+        # Lo que el docente declaró, para tenerlo a mano al armar horarios
+        contexto["franjas"] = usuario.disponibilidades.order_by("dia", "hora_inicio")
+        contexto["total_horas"], contexto["horas_por_dia"] = usuario.horas_disponibles()
+    return render(request, "usuarios/detalle.html", contexto)
 
 
 @rol_requerido("administrador")
