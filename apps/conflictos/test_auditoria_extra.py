@@ -60,3 +60,10 @@ class AuditoriaExtraTest(TestCase):
         self.assertEqual(estado_de(registro).al_detectar(registro), ['estado', 'fecha_resolucion'])
         self.assertEqual(registro.estado, Conflicto.Estado.PENDIENTE)
         self.assertIsNone(registro.fecha_resolucion)
+
+    def test_filtros_invalidos_devuelven_400(self):
+        self.iniciar_admin()
+        for filtro in ({'tipo': 'desconocido'}, {'estado': 'desconocido'}):
+            with self.subTest(filtro=filtro):
+                respuesta = self.client.get(reverse('conflictos:lista'), filtro)
+                self.assertEqual(respuesta.status_code, 400)

@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -12,13 +13,26 @@ from .patrones.clasificacion import PrioridadPorTipo
 from .services import conflictos
 
 
-@rol_requerido("administrador")
-def lista_view(request):
+def filtros_consulta(request):
     tipo = request.GET.get("tipo") or None
     estado = request.GET.get("estado") or Conflicto.Estado.PENDIENTE
+    if tipo is not None and tipo not in Conflicto.Tipo.values:
+        raise ValidationError("Tipo de conflicto inválido.")
+    if estado not in Conflicto.Estado.values:
+        raise ValidationError("Estado de conflicto inválido.")
+    return {"tipo": tipo, "estado": estado}
+
+
+@rol_requerido("administrador")
+def lista_view(request):
+    try:
+        filtros = filtros_consulta(request)
+    except ValidationError as error:
+        return HttpResponseBadRequest(" ".join(error.messages))
+    tipo, estado = filtros["tipo"], filtros["estado"]
     clasificador = PrioridadPorTipo()
     mediador = MediadorSesion()
-    pendientes = conflictos.consultar(tipo=tipo, estado=estado)
+    pendientes = conflictos.consultar(**filtros)
     filas = [
         {
             "conflicto": conflicto,
