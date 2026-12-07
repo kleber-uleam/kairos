@@ -47,7 +47,12 @@ def lista_view(request):
         }
         for conflicto in clasificador.ordenar(pendientes)
     ]
+    resumen = {valor: 0 for valor in Conflicto.Tipo.values}
+    for fila in filas:
+        resumen[fila["conflicto"].tipo] = resumen.get(fila["conflicto"].tipo, 0) + 1
     return render(request, "conflictos/centro.html", {
+        "resumen": resumen,
+        "total": len(filas),
         "filas": filas,
         "tipo": tipo,
         "estado": estado,

@@ -30,6 +30,8 @@
         </form>
     </div>
 
+    <p class="texto-muted">Resultados filtrados: {{ total }} · Docentes: {{ resumen.docente }}
+        · Grupos: {{ resumen.grupo }} · Aulas: {{ resumen.aula }}</p>
     {% if filas %}
     <ul class="lista-conflictos">
         {% for fila in filas %}

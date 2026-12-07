@@ -78,3 +78,11 @@ class AuditoriaExtraTest(TestCase):
         self.assertContains(respuesta, 'Cruce')
         self.assertNotContains(respuesta, 'Cruce de otro periodo')
         self.assertEqual(len(respuesta.context['filas']), 1)
+
+    def test_resumen_respeta_filtros(self):
+        self.registro('aula')
+        self.registro('grupo')
+        self.iniciar_admin()
+        respuesta = self.client.get(reverse('conflictos:lista'), {'tipo': 'aula'})
+        self.assertEqual(respuesta.context['total'], 1)
+        self.assertEqual(respuesta.context['resumen'], {'docente': 0, 'grupo': 0, 'aula': 1})
