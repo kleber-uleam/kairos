@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
@@ -110,6 +111,32 @@ def cambiar_password_view(request):
     return render(request, "usuarios/formulario.html", {
         "form": form, "titulo": "Cambiar contraseña", "volver": "usuarios:perfil",
         "boton": "Cambiar contraseña",
+    })
+
+
+# --------------------------------------------------------------------------
+# Gestión de usuarios (administrador)
+# --------------------------------------------------------------------------
+
+@rol_requerido("administrador")
+def lista_usuarios_view(request):
+    filtros = {clave: request.GET.get(clave, "").strip()
+               for clave in ("q", "rol", "estado")}
+    usuarios = Usuario.objects.order_by("rol", "username")
+    if filtros["rol"]:
+        usuarios = usuarios.filter(rol=filtros["rol"])
+    if filtros["estado"]:
+        usuarios = usuarios.filter(estado=filtros["estado"])
+    if filtros["q"]:
+        q = filtros["q"]
+        usuarios = usuarios.filter(
+            Q(username__icontains=q) | Q(first_name__icontains=q)
+            | Q(last_name__icontains=q) | Q(email__icontains=q))
+    return render(request, "usuarios/lista.html", {
+        "usuarios": usuarios,
+        "filtros": filtros,
+        "roles": Usuario.Rol.choices,
+        "estados": Usuario.Estado.choices,
     })
 
 

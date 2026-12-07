@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Usuarios</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            <label class="sr-solo" for="buscar">Buscar</label>
+            <input class="entrada" id="buscar" type="search" name="q" value="{{ filtros.q|default:'' }}" placeholder="Usuario, nombre o correo">
+            <label class="sr-solo" for="filtro-rol">Rol</label>
+            <select class="entrada" id="filtro-rol" name="rol">
+                <option value="">Todos los roles</option>
+                {% for valor, nombre in roles %}
+                <option value="{{ valor }}"{% if valor == filtros.rol %} selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <label class="sr-solo" for="filtro-estado">Estado</label>
+            <select class="entrada" id="filtro-estado" name="estado">
+                <option value="">Todos los estados</option>
+                {% for valor, nombre in estados %}
+                <option value="{{ valor }}"{% if valor == filtros.estado %} selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="boton boton--secundario">Filtrar</button>
+        </form>
+    </div>
+
+    <div class="tabla-envoltura margen-arriba">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for usuario in usuarios %}
+                <tr>
+                    <td>{{ usuario.username }}</td>
+                    <td>{{ usuario.get_full_name|default:"—" }}</td>
+                    <td>{{ usuario.email|default:"—" }}</td>
+                    <td>{{ usuario.get_rol_display }}</td>
+                    <td>{{ usuario.get_estado_display }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">No hay usuarios con esos filtros.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
