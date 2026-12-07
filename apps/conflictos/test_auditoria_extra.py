@@ -129,3 +129,15 @@ class AuditoriaExtraTest(TestCase):
         segunda = conflictos.resolver(registro)
         self.assertEqual(segunda.fecha_resolucion, fecha)
         self.assertEqual(segunda.estado, Conflicto.Estado.RESUELTO)
+
+    def test_comando_revisar_filtra_periodo_y_no_duplica(self):
+        from django.core.management import call_command
+        otro = Horario.objects.create(periodo='2027-1', nombre='Otro')
+        self.sesion(otro)
+        self.sesion(otro)
+        for _ in range(2):
+            salida = StringIO()
+            call_command('revisar_conflictos', periodo='2026-2', stdout=salida)
+            self.assertIn('Conflictos encontrados: 3', salida.getvalue())
+        self.assertEqual(Conflicto.objects.count(), 3)
+        self.assertFalse(Conflicto.objects.filter(sesion_1__horario=otro).exists())
