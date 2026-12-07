@@ -1,4 +1,5 @@
-from django.urls import path
+from django.contrib.auth import views as auth_views
+from django.urls import path, reverse_lazy
 
 from . import views
 
@@ -15,6 +16,32 @@ urlpatterns = [
     path("lista/", views.lista_usuarios_view, name="lista"),
     path("crear/", views.crear_cuenta_view, name="crear"),
     path("<int:pk>/estado/", views.cambiar_estado_view, name="cambiar_estado"),
+    # Recuperar contraseña (vistas de Django con plantillas propias)
+    path("recuperar/", auth_views.PasswordResetView.as_view(
+        template_name="usuarios/formulario.html",
+        email_template_name="usuarios/recuperar/correo.txt",
+        subject_template_name="usuarios/recuperar/asunto.txt",
+        success_url=reverse_lazy("usuarios:recuperar_enviado"),
+        extra_context={"titulo": "Recuperar contraseña", "volver": "usuarios:login",
+                       "boton": "Enviar enlace",
+                       "descripcion": "Escribe el correo de tu cuenta y te enviaremos un enlace."},
+    ), name="recuperar"),
+    path("recuperar/enviado/", auth_views.PasswordResetDoneView.as_view(
+        template_name="usuarios/recuperar/mensaje.html",
+        extra_context={"titulo": "Revisa tu correo",
+                       "mensaje": "Si el correo pertenece a una cuenta, te enviamos un enlace para restablecer la contraseña."},
+    ), name="recuperar_enviado"),
+    path("recuperar/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(
+        template_name="usuarios/formulario.html",
+        success_url=reverse_lazy("usuarios:recuperar_listo"),
+        extra_context={"titulo": "Elige una nueva contraseña", "volver": "usuarios:login",
+                       "boton": "Guardar contraseña"},
+    ), name="recuperar_confirmar"),
+    path("recuperar/listo/", auth_views.PasswordResetCompleteView.as_view(
+        template_name="usuarios/recuperar/mensaje.html",
+        extra_context={"titulo": "Contraseña restablecida",
+                       "mensaje": "Ya puedes iniciar sesión con tu nueva contraseña."},
+    ), name="recuperar_listo"),
     path("disponibilidad/", views.disponibilidad_view, name="disponibilidad"),
     path("disponibilidad/estado/", views.cambiar_estado_disponibilidad_view,
          name="estado_disponibilidad"),
