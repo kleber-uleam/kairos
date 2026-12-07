@@ -116,3 +116,19 @@ class MejorasConflictosTest(TestCase):
         conflictos.revisar(self.horario)
         conflicto.refresh_from_db()
         self.assertEqual(conflicto.descripcion, descripcion)
+
+    def test_alternativas_solo_para_conflictos_de_aula_pendientes(self):
+        segunda = self.crear_sesion()
+        conflictos.revisar(self.horario)
+        admin = Administrador.objects.create_user(username='admin_mejoras')
+        self.client.force_login(admin)
+        with patch('apps.conflictos.views.MediadorSesion.alternativas', return_value=[]) as alternativas:
+            respuesta = self.client.get(reverse('conflictos:lista'))
+            self.assertEqual(respuesta.status_code, 200)
+            self.assertEqual(alternativas.call_count, 1)
+            self.assertEqual(alternativas.call_args.args[0].pk, segunda.pk)
+            Conflicto.objects.update(estado=Conflicto.Estado.RESUELTO)
+            alternativas.reset_mock()
+            respuesta = self.client.get(reverse('conflictos:lista'), {'estado': 'resuelto'})
+            self.assertEqual(respuesta.status_code, 200)
+            alternativas.assert_not_called()

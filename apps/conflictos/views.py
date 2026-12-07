@@ -24,7 +24,9 @@ def lista_view(request):
             "conflicto": conflicto,
             "prioridad": clasificador.prioridad(conflicto),
             "sugerencia": conflictos.sugerir(conflicto),
-            "alternativas": mediador.alternativas(conflicto.sesion_2),
+            "alternativas": (mediador.alternativas(conflicto.sesion_2)
+                             if conflicto.estado == Conflicto.Estado.PENDIENTE
+                             and conflicto.tipo == Conflicto.Tipo.AULA else []),
         }
         for conflicto in clasificador.ordenar(pendientes)
     ]
