@@ -242,3 +242,57 @@ class GestionUsuariosTest(TestCase):
         self.client.force_login(docente)
         self.assertNotContains(self.client.get(reverse("panel_docente")),
                                reverse("usuarios:lista"))
+
+
+class DisponibilidadAvanzadaTest(TestCase):
+    def setUp(self):
+        self.docente = Docente.objects.create_user(
+            username="doc", password="x", estado=Usuario.Estado.ACTIVA)
+        self.client.force_login(self.docente)
+
+    def test_franja_fuera_de_jornada_no_se_crea(self):
+        self.client.post(reverse("usuarios:disponibilidad"),
+                         {"dia": 1, "hora_inicio": "06:00", "hora_fin": "08:00"})
+        self.client.post(reverse("usuarios:disponibilidad"),
+                         {"dia": 1, "hora_inicio": "20:00", "hora_fin": "22:00"})
+        self.assertFalse(self.docente.disponibilidades.exists())
+
+    def test_editar_franja(self):
+        franja = self.docente.agregar_disponibilidad(1, time(8), time(10))
+        self.client.post(reverse("usuarios:editar_disponibilidad", args=[franja.pk]),
+                         {"dia": 2, "hora_inicio": "09:00", "hora_fin": "11:00",
+                          "modalidad": "virtual"})
+        nueva = self.docente.disponibilidades.get()
+        self.assertEqual((nueva.dia, nueva.hora_inicio, nueva.modalidad),
+                         (2, time(9), "virtual"))
+
+    def test_editar_con_solape_conserva_la_original(self):
+        franja = self.docente.agregar_disponibilidad(1, time(8), time(10))
+        self.docente.agregar_disponibilidad(1, time(12), time(14))
+        self.client.post(reverse("usuarios:editar_disponibilidad", args=[franja.pk]),
+                         {"dia": 1, "hora_inicio": "13:00", "hora_fin": "15:00",
+                          "modalidad": "presencial"})
+        self.assertTrue(self.docente.disponibilidades.filter(pk=franja.pk).exists())
+
+    def test_no_puede_editar_franja_de_otro_docente(self):
+        otro = Docente.objects.create_user(username="otro")
+        franja = otro.agregar_disponibilidad(1, time(8), time(10))
+        respuesta = self.client.get(reverse("usuarios:editar_disponibilidad", args=[franja.pk]))
+        self.assertEqual(respuesta.status_code, 404)
+
+    def test_resumen_de_horas(self):
+        self.docente.agregar_disponibilidad(1, time(8), time(10))
+        self.docente.agregar_disponibilidad(1, time(14), time(15, 30))
+        self.docente.agregar_disponibilidad(3, time(7), time(9))
+        self.assertEqual(self.docente.horas_disponibles(),
+                         (5.5, [("Lunes", 3.5), ("Miércoles", 2.0)]))
+
+    def test_cambiar_estado_de_disponibilidad(self):
+        url = reverse("usuarios:estado_disponibilidad")
+        self.client.post(url, {"estado": Docente.Disponibilidad.LICENCIA})
+        self.docente.refresh_from_db()
+        self.assertEqual(self.docente.estado_disponibilidad, Docente.Disponibilidad.LICENCIA)
+        # Desde licencia solo se puede volver a disponible (State)
+        self.client.post(url, {"estado": Docente.Disponibilidad.NO_DISPONIBLE})
+        self.docente.refresh_from_db()
+        self.assertEqual(self.docente.estado_disponibilidad, Docente.Disponibilidad.LICENCIA)
