@@ -1,0 +1,55 @@
+from dataclasses import replace
+from datetime import time
+from unittest.mock import patch
+
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.horarios.models import Horario, SesionClase
+from apps.horarios.services import DatosSesion
+from apps.usuarios.models import Administrador, Docente, Estudiante
+from .models import Conflicto
+from .estrategias import ConflictoDocente, EstrategiaConflicto
+from .services import ConflictosFacade, DetectorConflictos, conflictos
+
+
+class MejorasConflictosTest(TestCase):
+    def setUp(self):
+        self.profesor = Docente.objects.create_user(username='docente_mejoras')
+        self.otro_profesor = Docente.objects.create_user(username='otro_mejoras')
+        self.horario = Horario.objects.create(periodo='2026-2', nombre='Software')
+        self.datos = DatosSesion('Programación', self.profesor, 'A', '101', 1,
+                                 time(8), time(10))
+        self.sesion = self.crear_sesion()
+
+    def crear_sesion(self, **cambios):
+        datos = dict(horario=self.horario, materia='Programación',
+                     profesor=self.profesor, grupo='A', aula='101', dia=1,
+                     hora_inicio=time(8), hora_fin=time(10))
+        datos.update(cambios)
+        return SesionClase.objects.create(**datos)
+
+    def test_cruce_total_y_contenido(self):
+        for inicio, fin in [(time(8), time(10)), (time(8, 30), time(9)),
+                            (time(7), time(11))]:
+            with self.subTest(inicio=inicio, fin=fin):
+                datos = replace(self.datos, hora_inicio=inicio, hora_fin=fin)
+                self.assertEqual(len(DetectorConflictos().detectar(self.horario, datos)), 3)
+
+    def test_excluir_sesion_propia(self):
+        self.assertEqual(DetectorConflictos().detectar(
+            self.horario, self.sesion, excluir=self.sesion.pk), [])
+
+    def test_normaliza_grupo_y_aula(self):
+        datos = replace(self.datos, grupo=' a ', aula=' 101 ')
+        tipos = {h.tipo for h in DetectorConflictos().detectar(self.horario, datos)}
+        self.assertEqual(tipos, set(Conflicto.Tipo.values))
+
+    def test_virtual_no_choca_por_aula_fisica(self):
+        self.horario.estado = Horario.Estado.PUBLICADO
+        self.horario.save(update_fields=['estado'])
+        virtual = Horario.objects.create(periodo=self.horario.periodo,
+            nombre='Virtual', modalidad=Horario.Modalidad.VIRTUAL)
+        tipos = {h.tipo for h in DetectorConflictos().detectar(virtual, self.datos)}
+        self.assertEqual(tipos, {Conflicto.Tipo.DOCENTE, Conflicto.Tipo.GRUPO})
