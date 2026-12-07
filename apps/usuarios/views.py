@@ -17,6 +17,13 @@ from .services.acceso import AccesoError, AccesoFacade
 from .services.panel import panel_de
 
 
+def inicio_view(request):
+    """Entrada de /usuarios/: lleva al panel del rol o al login."""
+    if request.user.is_authenticated:
+        return redirect(panel_de(usuario_actual(request)))
+    return redirect("usuarios:login")
+
+
 def login_view(request):
     form = LoginForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
