@@ -44,6 +44,10 @@
                     <td>
                         <div class="grupo-botones">
                             <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:editar_aula' aula.pk %}">Editar</a>
+                            <form method="post" action="{% url 'recursos:alternar_aula' aula.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="boton boton--secundario boton--pequeno">{% if aula.activa %}Desactivar{% else %}Activar{% endif %}</button>
+                            </form>
                             <form method="post" action="{% url 'recursos:eliminar_aula' aula.pk %}" data-confirmar="¿Eliminar el aula {{ aula.codigo }}?">
                                 {% csrf_token %}
                                 <button type="submit" class="boton boton--peligro boton--pequeno">Eliminar</button>

@@ -19,6 +19,7 @@ urlpatterns = [
     path("aulas/", views.aulas_view, name="aulas"),
     path("aulas/crear/<str:tipo>/", views.crear_aula_view, name="crear_aula"),
     path("aulas/<int:pk>/editar/", views.editar_aula_view, name="editar_aula"),
+    path("aulas/<int:pk>/alternar/", views.alternar_aula_view, name="alternar_aula"),
     path("aulas/<int:pk>/eliminar/", views.eliminar_aula_view, name="eliminar_aula"),
 
     # Grupos

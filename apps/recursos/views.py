@@ -144,6 +144,18 @@ def editar_aula_view(request, pk):
 
 @rol_requerido("administrador")
 @require_POST
+def alternar_aula_view(request, pk):
+    """Activa o desactiva un aula sin pasar por el formulario de edición."""
+    aula = get_object_or_404(Aula, pk=pk)
+    aula.activa = not aula.activa
+    aula.save(update_fields=["activa"])
+    estado = "activada" if aula.activa else "desactivada"
+    messages.success(request, f"Aula {aula.codigo} {estado}.")
+    return redirect("recursos:aulas")
+
+
+@rol_requerido("administrador")
+@require_POST
 def eliminar_aula_view(request, pk):
     return _eliminar(request, get_object_or_404(Aula, pk=pk).especializado(),
                      "recursos:aulas")
