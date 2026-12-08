@@ -380,6 +380,8 @@ def reporte_view(request, tipo):
         filtros["tipo"] = request.GET["tipo"]
     if tipo == "materias" and request.GET.get("semestre"):
         filtros["semestre"] = request.GET["semestre"]
+    if tipo == "materias" and request.GET.get("sin_docente"):
+        filtros["sin_docente"] = True
     try:
         filas = recursos.reporte(tipo, **filtros)
     except ValueError:

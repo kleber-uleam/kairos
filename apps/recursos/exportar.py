@@ -21,6 +21,7 @@ COLUMNAS = {
         ("Código", lambda f: f.materia.codigo),
         ("Materia", lambda f: f.materia.nombre),
         ("Semestre", lambda f: f.materia.semestre),
+        ("Docentes capacitados", lambda f: f.docentes),
         ("Grupos", lambda f: f.grupos_inscritos),
         ("Horas requeridas", lambda f: f.horas_requeridas),
         ("Horas programadas", lambda f: f.horas_programadas),

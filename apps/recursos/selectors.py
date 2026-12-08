@@ -142,6 +142,7 @@ class FilaReporteMateria:
     grupos_inscritos: int
     horas_requeridas: int
     horas_programadas: float
+    docentes: int = 0
 
     @property
     def estado(self):
@@ -182,11 +183,17 @@ def reporte_aulas(periodo=None, tipo=None):
     return filas
 
 
-def reporte_materias(periodo=None, semestre=None):
-    """Compara las horas semanales de cada materia con las programadas."""
+def reporte_materias(periodo=None, semestre=None, sin_docente=False):
+    """Compara las horas semanales de cada materia con las programadas.
+
+    Con ``sin_docente`` solo lista las materias que nadie puede dictar todavía.
+    """
     sesiones = list(_sesiones_publicadas(periodo))
     filas = []
-    for materia in materias(semestre=semestre).prefetch_related("grupos"):
+    consulta = materias(semestre=semestre).prefetch_related("grupos")
+    if sin_docente:
+        consulta = consulta.filter(total_docentes=0)
+    for materia in consulta:
         nombres = {materia.nombre.casefold(), materia.codigo.casefold()}
         propias = [s for s in sesiones if s.materia.strip().casefold() in nombres]
         grupos_materia = [g for g in materia.grupos.all()
@@ -196,6 +203,7 @@ def reporte_materias(periodo=None, semestre=None):
             grupos_inscritos=len(grupos_materia),
             horas_requeridas=materia.horas_semanales * len(grupos_materia),
             horas_programadas=_horas(propias),
+            docentes=materia.total_docentes,
         ))
     return filas
 

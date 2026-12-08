@@ -10,6 +10,10 @@
             {% include "recursos/_filtro_periodo.html" %}
             <label class="sr-solo" for="filtro-semestre">Semestre</label>
             <input class="entrada" id="filtro-semestre" type="number" min="1" name="semestre" value="{{ filtros.semestre|default:'' }}" placeholder="Semestre">
+            <label class="interruptor">
+                <input type="checkbox" name="sin_docente" value="1"{% if filtros.sin_docente %} checked{% endif %}>
+                <span>Solo sin docente</span>
+            </label>
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
         <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
@@ -23,7 +27,7 @@
             <thead>
                 <tr>
                     <th>Código</th><th>Materia</th><th class="numero">Semestre</th>
-                    <th class="numero">Grupos</th><th class="numero">Horas requeridas</th>
+                    <th class="numero">Docentes</th><th class="numero">Grupos</th><th class="numero">Horas requeridas</th>
                     <th class="numero">Horas programadas</th><th>Cumplimiento</th>
                 </tr>
             </thead>
@@ -33,6 +37,7 @@
                     <td>{{ fila.materia.codigo }}</td>
                     <td>{{ fila.materia.nombre }}</td>
                     <td class="numero">{{ fila.materia.semestre }}</td>
+                    <td class="numero">{% if fila.docentes %}{{ fila.docentes }}{% else %}<span class="chip chip--conflicto">Sin docente</span>{% endif %}</td>
                     <td class="numero">{{ fila.grupos_inscritos }}</td>
                     <td class="numero">{{ fila.horas_requeridas }}</td>
                     <td class="numero">{{ fila.horas_programadas }}</td>
@@ -44,7 +49,7 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="7">No hay materias para mostrar.</td></tr>
+                <tr><td colspan="8">No hay materias para mostrar.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
