@@ -13,6 +13,7 @@ from apps.horarios.presentacion import matriz
 from apps.conflictos.models import Conflicto
 from apps.panel.presentacion import (resumen_administrador, resumen_docente,
                                      resumen_estudiante)
+from apps.recursos.selectors import periodo_activo
 from apps.notificaciones.models import Notificacion
 from apps.recursos.models import (Aula, AulaLaboratorio, AulaTeorica,
                                   GrupoEstudiante, Materia)
@@ -265,3 +266,36 @@ class RecorridoTest(TestCase):
                        "recursos:aulas", "recursos:grupos"]:
             with self.subTest(ruta=nombre):
                 self.assertIn(self.client.get(reverse(nombre)).status_code, (200, 302))
+
+
+class PeriodoActivoTest(TestCase):
+    def setUp(self):
+        self.admin = Administrador.objects.create_user(username="admin", password="x")
+        self.docente = Docente.objects.create_user(username="doc", password="x")
+        self.estudiante = Estudiante.objects.create_user(username="est", password="x")
+        self.publicado = Horario.objects.create(
+            periodo="2026-1", nombre="Horario 2026-1",
+            estado=Horario.Estado.PUBLICADO)
+
+    def test_los_tres_paneles_muestran_el_periodo_activo(self):
+        for usuario, nombre in ((self.admin, "panel_administrador"),
+                                (self.docente, "panel_docente"),
+                                (self.estudiante, "panel_estudiante")):
+            with self.subTest(panel=nombre):
+                self.client.force_login(usuario)
+                self.assertContains(self.client.get(reverse(nombre)), "2026-1")
+
+    def test_un_borrador_no_desplaza_al_publicado(self):
+        Horario.objects.create(periodo="2027-1", nombre="Borrador 2027-1")
+        self.assertEqual(periodo_activo(), "2026-1")
+
+    def test_el_publicado_mas_reciente_gana(self):
+        Horario.objects.create(periodo="2026-2", nombre="Horario 2026-2",
+                               estado=Horario.Estado.PUBLICADO)
+        self.assertEqual(periodo_activo(), "2026-2")
+
+    def test_sin_horarios_usa_el_periodo_con_grupos(self):
+        Horario.objects.all().delete()
+        GrupoEstudiante.objects.create(periodo="2025-3", semestre=1,
+                                       paralelo="a", cupo=10)
+        self.assertEqual(periodo_activo(), "2025-3")

@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.usuarios.decoradores import rol_requerido
 
+from . import acceso
 from .models import Horario
 from .patrones.facade_horarios import horarios
 
@@ -38,6 +39,9 @@ def importar_view(request):
 @login_required
 def exportar_view(request, pk):
     horario = get_object_or_404(Horario, pk=pk)
+    if not acceso.puede_ver(request.user, horario):
+        messages.error(request, "No tienes permiso para exportar este horario.")
+        return redirect("horarios:lista")
     formato = request.GET.get("formato", "csv")
     try:
         contenido, estrategia = horarios.exportar(horario, formato)

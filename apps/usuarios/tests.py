@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from apps.notificaciones.models import Notificacion
 
+from .context_processors import seccion_de
 from .decoradores import rol_requerido
 from .models import Administrador, Docente, Estudiante, Usuario
 from .services.estados import estado_de
@@ -413,3 +414,30 @@ class AdministracionAvanzadaTest(TestCase):
     def test_exportar_solo_para_administradores(self):
         self.client.force_login(Docente.objects.create_user(username="d"))
         self.assertEqual(self.client.get(reverse("usuarios:exportar")).status_code, 302)
+
+
+class SeccionMenuTest(TestCase):
+    """El menú lateral marca la sección de la ruta abierta, subsecciones incluidas."""
+
+    def test_la_seccion_sale_de_la_ruta(self):
+        casos = {
+            "/": "inicio",
+            "/horarios/": "horarios",
+            "/horarios/7/rejilla/": "horarios",
+            "/recursos/materias/": "recursos",
+            "/recursos/grupos/3/": "inscripcion",
+            "/conflictos/": "conflictos",
+            "/usuarios/lista/": "usuarios",
+            "/usuarios/5/": "usuarios",
+            "/usuarios/disponibilidad/": "disponibilidad",
+            "/usuarios/perfil/": "",
+            "/panel/administrador/": "",
+        }
+        for ruta, esperado in casos.items():
+            with self.subTest(ruta=ruta):
+                self.assertEqual(seccion_de(ruta), esperado)
+
+    def test_la_consola_no_marca_una_seccion_ajena(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
+        respuesta = self.client.get(reverse("panel_administrador"))
+        self.assertNotContains(respuesta, 'aria-current="page"')

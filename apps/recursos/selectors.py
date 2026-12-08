@@ -48,6 +48,15 @@ def periodos():
             .values_list("periodo", flat=True).distinct())
 
 
+def periodo_activo():
+    """Periodo vigente: el publicado más reciente; si aún no hay horarios
+    publicados, el último con horarios y, en su defecto, el último con grupos."""
+    publicados = Horario.objects.filter(estado=Horario.Estado.PUBLICADO)
+    return (publicados.order_by("-periodo").values_list("periodo", flat=True).first()
+            or Horario.objects.order_by("-periodo").values_list("periodo", flat=True).first()
+            or periodos().first())
+
+
 def estudiantes_disponibles(grupo):
     """Estudiantes del mismo semestre que aún no tienen grupo en ese periodo."""
     return (Estudiante.objects.filter(semestre=grupo.semestre)

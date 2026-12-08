@@ -209,3 +209,83 @@ class EstadoHorarioTest(TestCase):
 
     def test_archivado_no_publica(self):
         self.assertFalse(estado_de(Horario(estado="archivado")).puede_publicar())
+
+
+class AccesoHorariosTest(BaseHorario):
+    """Regla de acceso: lo publicado lo abre cualquier usuario con sesión; un
+    borrador solo la administración y el docente titular."""
+
+    def setUp(self):
+        super().setUp()
+        self.administrador = Administrador.objects.create_user(username="admin")
+        self.titular = self.horario.sesiones.first().profesor
+        self.ajeno = Docente.objects.create_user(username="ajeno")
+        self.borrador = Horario.objects.create(
+            periodo="2027-1", nombre="Borrador 2027-1")
+        SesionClase.objects.create(
+            horario=self.borrador, materia="Redes", profesor=self.titular,
+            grupo="3A", aula="LAB-1", dia=1, hora_inicio=time(7), hora_fin=time(9))
+
+    def test_estudiante_no_abre_el_borrador_por_url(self):
+        self.client.force_login(self.estudiante)
+        respuesta = self.client.get(
+            reverse("horarios:detalle", args=[self.borrador.pk]), follow=True)
+        self.assertRedirects(respuesta, reverse("horarios:lista"))
+        self.assertContains(respuesta, "No tienes permiso para ver este horario.")
+
+    def test_estudiante_no_abre_la_rejilla_del_borrador(self):
+        self.client.force_login(self.estudiante)
+        respuesta = self.client.get(
+            reverse("horarios:rejilla", args=[self.borrador.pk]), follow=True)
+        self.assertRedirects(respuesta, reverse("horarios:lista"))
+        self.assertContains(respuesta, "No tienes permiso")
+
+    def test_estudiante_conserva_el_acceso_a_lo_publicado(self):
+        self.client.force_login(self.estudiante)
+        self.assertContains(
+            self.client.get(reverse("horarios:detalle", args=[self.horario.pk])),
+            "Programación OO")
+        self.assertEqual(self.client.get(
+            reverse("horarios:rejilla", args=[self.horario.pk])).status_code, 200)
+
+    def test_titular_abre_su_borrador(self):
+        self.client.force_login(self.titular)
+        self.assertContains(
+            self.client.get(reverse("horarios:detalle", args=[self.borrador.pk])),
+            "Borrador 2027-1")
+        self.assertEqual(self.client.get(
+            reverse("horarios:rejilla", args=[self.borrador.pk])).status_code, 200)
+
+    def test_docente_ajeno_no_abre_el_borrador(self):
+        self.client.force_login(self.ajeno)
+        respuesta = self.client.get(
+            reverse("horarios:detalle", args=[self.borrador.pk]))
+        self.assertEqual(respuesta.status_code, 302)
+
+    def test_administrador_abre_el_borrador(self):
+        self.client.force_login(self.administrador)
+        self.assertContains(
+            self.client.get(reverse("horarios:detalle", args=[self.borrador.pk])),
+            "Borrador 2027-1")
+
+    def test_listado_oculta_borradores_a_quien_no_es_titular(self):
+        self.client.force_login(self.estudiante)
+        self.assertNotContains(self.client.get(reverse("horarios:lista")),
+                               "Borrador 2027-1")
+        self.client.force_login(self.ajeno)
+        self.assertNotContains(self.client.get(reverse("horarios:lista")),
+                               "Borrador 2027-1")
+        self.client.force_login(self.administrador)
+        self.assertContains(self.client.get(reverse("horarios:lista")),
+                            "Borrador 2027-1")
+        self.client.force_login(self.titular)
+        self.assertContains(self.client.get(reverse("horarios:lista")),
+                            "Borrador 2027-1")
+
+    def test_exportar_borrador_queda_bloqueado(self):
+        self.client.force_login(self.estudiante)
+        respuesta = self.client.get(
+            reverse("horarios:exportar", args=[self.borrador.pk]) + "?formato=csv",
+            follow=True)
+        self.assertRedirects(respuesta, reverse("horarios:lista"))
+        self.assertContains(respuesta, "No tienes permiso")
