@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -263,7 +264,7 @@ class GrupoEstudiante(models.Model):
 
     # --- Matrícula ---
 
-    def integrar(self, estudiante):
+    def integrar(self, estudiante, por=None):
         """Agrega un estudiante al grupo validando las reglas de matrícula."""
         if self.estudiantes.filter(pk=estudiante.pk).exists():
             raise ValidationError(f"{estudiante.username} ya pertenece a este grupo.")
@@ -282,12 +283,14 @@ class GrupoEstudiante(models.Model):
         if self.cupos_disponibles() == 0:
             raise ValidationError(f"El grupo {self.codigo} no tiene cupos.")
         self.estudiantes.add(estudiante)
+        MovimientoMatricula.registrar(self, estudiante, MovimientoMatricula.Accion.INTEGRAR, por)
 
-    def retirar(self, estudiante):
+    def retirar(self, estudiante, por=None):
         """Quita un estudiante del grupo."""
         if not self.estudiantes.filter(pk=estudiante.pk).exists():
             raise ValidationError(f"{estudiante.username} no pertenece a este grupo.")
         self.estudiantes.remove(estudiante)
+        MovimientoMatricula.registrar(self, estudiante, MovimientoMatricula.Accion.RETIRAR, por)
 
     def inscribir(self, materia):
         """Inscribe al grupo completo en una materia."""
@@ -307,3 +310,32 @@ class GrupoEstudiante(models.Model):
 
     def __str__(self):
         return f"{self.codigo} ({self.periodo})"
+
+
+class MovimientoMatricula(models.Model):
+    """Historial de matrícula: quién integró o retiró a cada estudiante y cuándo."""
+
+    class Accion(models.TextChoices):
+        INTEGRAR = "integrar", "Integrado"
+        RETIRAR = "retirar", "Retirado"
+
+    grupo = models.ForeignKey(GrupoEstudiante, on_delete=models.CASCADE,
+                              related_name="movimientos")
+    estudiante = models.ForeignKey(Estudiante, on_delete=models.CASCADE,
+                                   related_name="movimientos_matricula")
+    accion = models.CharField(max_length=10, choices=Accion.choices)
+    realizado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                      null=True, blank=True, related_name="+")
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-fecha", "-pk"]
+
+    @classmethod
+    def registrar(cls, grupo, estudiante, accion, por=None):
+        por = por if getattr(por, "is_authenticated", False) else None
+        return cls.objects.create(grupo=grupo, estudiante=estudiante,
+                                  accion=accion, realizado_por=por)
+
+    def __str__(self):
+        return f"{self.estudiante.username} {self.get_accion_display().lower()} en {self.grupo.codigo}"

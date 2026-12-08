@@ -56,18 +56,18 @@ def eliminar_grupo(grupo):
 # --------------------------------------------------------------------------
 
 @transaction.atomic
-def integrar(grupo, estudiante):
-    grupo.integrar(estudiante)
+def integrar(grupo, estudiante, por=None):
+    grupo.integrar(estudiante, por=por)
     return grupo
 
 
 @transaction.atomic
-def integrar_varios(grupo, estudiantes):
+def integrar_varios(grupo, estudiantes, por=None):
     """Integra a varios estudiantes; si alguno no cumple las reglas, no se integra ninguno."""
     errores = []
     for estudiante in estudiantes:
         try:
-            grupo.integrar(estudiante)
+            grupo.integrar(estudiante, por=por)
         except ValidationError as error:
             errores.extend(error.messages)
     if errores:
@@ -76,8 +76,8 @@ def integrar_varios(grupo, estudiantes):
 
 
 @transaction.atomic
-def retirar(grupo, estudiante):
-    grupo.retirar(estudiante)
+def retirar(grupo, estudiante, por=None):
+    grupo.retirar(estudiante, por=por)
     return grupo
 
 

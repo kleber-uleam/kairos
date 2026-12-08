@@ -102,5 +102,25 @@
             </div>
         </article>
     </div>
+    <div class="tarjeta margen-arriba">
+        <h2 class="tarjeta__titulo">Historial de matrícula</h2>
+        <div class="tabla-envoltura">
+            <table>
+                <thead><tr><th>Fecha</th><th>Estudiante</th><th>Movimiento</th><th>Por</th></tr></thead>
+                <tbody>
+                    {% for movimiento in movimientos %}
+                    <tr>
+                        <td>{{ movimiento.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>{{ movimiento.estudiante.username }}</td>
+                        <td>{{ movimiento.get_accion_display }}</td>
+                        <td>{{ movimiento.realizado_por.username|default:"Sistema" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">Todavía no hay movimientos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 </section>
 {% endblock %}

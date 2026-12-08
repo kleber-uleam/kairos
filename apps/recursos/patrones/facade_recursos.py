@@ -22,14 +22,14 @@ class RecursosFacade:
         return eliminadores[objeto._meta.model_name](objeto)
 
     # --- Matrícula ---
-    def integrar(self, grupo, estudiante):
-        return services.integrar(grupo, estudiante)
+    def integrar(self, grupo, estudiante, por=None):
+        return services.integrar(grupo, estudiante, por=por)
 
-    def integrar_varios(self, grupo, estudiantes):
-        return services.integrar_varios(grupo, estudiantes)
+    def integrar_varios(self, grupo, estudiantes, por=None):
+        return services.integrar_varios(grupo, estudiantes, por=por)
 
-    def retirar(self, grupo, estudiante):
-        return services.retirar(grupo, estudiante)
+    def retirar(self, grupo, estudiante, por=None):
+        return services.retirar(grupo, estudiante, por=por)
 
     def copiar_grupos(self, periodo_origen, periodo_destino):
         return services.copiar_grupos(periodo_origen, periodo_destino)

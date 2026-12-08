@@ -261,6 +261,7 @@ def detalle_grupo_view(request, pk):
         "grupo": grupo,
         "estudiantes": grupo.estudiantes.order_by("last_name", "username"),
         "materias": grupo.materias.all(),
+        "movimientos": grupo.movimientos.select_related("estudiante", "realizado_por")[:20],
         "form_integrar": IntegrarEstudianteForm(
             disponibles=selectors.estudiantes_disponibles(grupo)),
         "form_varios": IntegrarVariosForm(
@@ -270,9 +271,9 @@ def detalle_grupo_view(request, pk):
     })
 
 
-def _accion_matricula(request, grupo, accion, *args, exito):
+def _accion_matricula(request, grupo, accion, *args, exito, **kwargs):
     try:
-        accion(grupo, *args)
+        accion(grupo, *args, **kwargs)
         messages.success(request, exito)
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
@@ -289,7 +290,7 @@ def integrar_view(request, pk):
         messages.error(request, "Selecciona un estudiante válido.")
         return redirect("recursos:grupo_detalle", pk=pk)
     estudiante = form.cleaned_data["estudiante"]
-    return _accion_matricula(request, grupo, recursos.integrar, estudiante,
+    return _accion_matricula(request, grupo, recursos.integrar, estudiante, por=request.user,
                              exito=f"{estudiante.username} integrado al grupo.")
 
 
@@ -303,6 +304,7 @@ def integrar_varios_view(request, pk):
         return redirect("recursos:grupo_detalle", pk=pk)
     estudiantes = list(form.cleaned_data["estudiantes"])
     return _accion_matricula(request, grupo, recursos.integrar_varios, estudiantes,
+                             por=request.user,
                              exito=f"{len(estudiantes)} estudiante(s) integrados al grupo.")
 
 
@@ -311,7 +313,7 @@ def integrar_varios_view(request, pk):
 def retirar_view(request, pk, estudiante_pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
     estudiante = get_object_or_404(Estudiante, pk=estudiante_pk)
-    return _accion_matricula(request, grupo, recursos.retirar, estudiante,
+    return _accion_matricula(request, grupo, recursos.retirar, estudiante, por=request.user,
                              exito=f"{estudiante.username} retirado del grupo.")
 
 
