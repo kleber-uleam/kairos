@@ -240,6 +240,16 @@ class GrupoEstudiante(models.Model):
         self.paralelo = self.paralelo.strip().upper()
         super().save(*args, **kwargs)
 
+    def clean(self):
+        if self.cupo < 1:
+            raise ValidationError({"cupo": "El cupo debe ser al menos 1."})
+        if self.pk:
+            inscritos = self.numero_estudiantes()
+            if self.cupo < inscritos:
+                raise ValidationError({"cupo": (
+                    f"El grupo ya tiene {inscritos} estudiantes; "
+                    f"el cupo no puede ser menor.")})
+
     @property
     def codigo(self):
         """Texto que se usa como 'grupo' en las sesiones del horario (p. ej. 3A)."""
