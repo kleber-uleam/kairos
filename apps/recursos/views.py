@@ -333,6 +333,19 @@ def inscribir_grupo_view(request, pk):
 
 @rol_requerido("administrador")
 @require_POST
+def inscribir_todas_view(request, pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    try:
+        materias = recursos.inscribir_en_todas(grupo)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    else:
+        messages.success(request, f"Grupo inscrito en {len(materias)} materia(s) de su semestre.")
+    return redirect("recursos:grupo_detalle", pk=pk)
+
+
+@rol_requerido("administrador")
+@require_POST
 def desinscribir_grupo_view(request, pk, materia_pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
     materia = get_object_or_404(Materia, pk=materia_pk)

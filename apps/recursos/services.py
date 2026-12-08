@@ -97,6 +97,16 @@ def inscribir_grupo(grupo, materias):
     return grupo
 
 
+def inscribir_en_todas(grupo):
+    """Inscribe al grupo en todas las materias activas de su semestre que le faltan."""
+    from .selectors import materias_disponibles
+    pendientes = list(materias_disponibles(grupo))
+    if not pendientes:
+        raise ValidationError(f"El grupo {grupo.codigo} ya está en todas las materias de su semestre.")
+    inscribir_grupo(grupo, pendientes)
+    return pendientes
+
+
 def desinscribir_grupo(grupo, materia):
     if not grupo.materias.filter(pk=materia.pk).exists():
         raise ValidationError(f"El grupo no está inscrito en {materia.codigo}.")

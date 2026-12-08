@@ -72,7 +72,10 @@
                     <legend class="etiqueta">Inscribir al grupo en:</legend>
                     {{ form_inscribir.materias }}
                 </fieldset>
-                <button type="submit" class="boton boton--primario">Inscribir grupo</button>
+                <div class="grupo-botones">
+                    <button type="submit" class="boton boton--primario">Inscribir grupo</button>
+                    <button type="submit" class="boton boton--secundario" formaction="{% url 'recursos:inscribir_todas' grupo.pk %}" formnovalidate>Inscribir en todas las de semestre {{ grupo.semestre }}</button>
+                </div>
             </form>
             {% else %}
             <p class="ayuda">No hay más materias activas de semestre {{ grupo.semestre }} para inscribir.</p>

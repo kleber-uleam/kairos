@@ -34,6 +34,9 @@ class RecursosFacade:
     def copiar_grupos(self, periodo_origen, periodo_destino):
         return services.copiar_grupos(periodo_origen, periodo_destino)
 
+    def inscribir_en_todas(self, grupo):
+        return services.inscribir_en_todas(grupo)
+
     def inscribir_grupo(self, grupo, materias):
         return services.inscribir_grupo(grupo, materias)
 
