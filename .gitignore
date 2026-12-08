@@ -9,7 +9,6 @@ db.sqlite3
 
 # Documentación: las imágenes de referencia quedan fuera, los diseños y planes se versionan
 docs/*
-!docs/superpowers/
 
 # Archivos multimedia generados localmente
 media/
