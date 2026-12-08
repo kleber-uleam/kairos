@@ -82,6 +82,12 @@ def _sesiones_publicadas(periodo=None):
     return consulta
 
 
+def sesiones_de_aula(aula, periodo=None):
+    """Sesiones de horarios publicados que se dictan en el aula."""
+    return [s for s in _sesiones_publicadas(periodo).select_related("horario")
+            if s.aula.strip().casefold() == aula.codigo.casefold()]
+
+
 def _horas(sesiones):
     """Suma la duración de una lista de sesiones, en horas."""
     total = 0

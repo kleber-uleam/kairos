@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Aula {{ aula.codigo }} · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <div>
+            <h1 class="margen-0">{{ aula.describir }}</h1>
+            <p class="texto-muted margen-0">{{ aula.get_tipo_display }}{% if aula.edificio %} · {{ aula.edificio }}{% endif %} · Capacidad efectiva {{ aula.capacidad_efectiva }} · {% if aula.activa %}Activa{% else %}Inactiva{% endif %}</p>
+        </div>
+        <form method="get" class="barra-herramientas__grupo">
+            {% include "recursos/_filtro_periodo.html" %}
+            <button type="submit" class="boton boton--secundario">Filtrar</button>
+        </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:aulas' %}">Volver a aulas</a>
+        </div>
+    </div>
+    <p class="ayuda margen-abajo">{{ sesiones_total }} sesión(es) en horarios publicados{% if periodo %} del periodo {{ periodo }}{% endif %}.</p>
+    {% include "components/_rejilla_semanal.html" %}
+</section>
+{% endblock %}

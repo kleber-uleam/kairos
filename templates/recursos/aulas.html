@@ -34,7 +34,7 @@
             <tbody>
                 {% for aula in aulas %}
                 <tr>
-                    <td>{{ aula.codigo }}</td>
+                    <td><a href="{% url 'recursos:aula_detalle' aula.pk %}">{{ aula.codigo }}</a></td>
                     <td>{{ aula.get_tipo_display }}</td>
                     <td>{{ aula.describir }}</td>
                     <td>{{ aula.edificio|default:"—" }}</td>

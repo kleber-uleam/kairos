@@ -10,6 +10,8 @@ from apps.usuarios.decoradores import rol_requerido
 from apps.usuarios.models import Estudiante
 
 from . import selectors
+from apps.horarios.presentacion import matriz
+
 from .facade import recursos
 from .forms import (FORMULARIOS_AULA, GrupoEstudianteForm, InscribirGrupoForm,
                     IntegrarEstudianteForm, MateriaForm)
@@ -121,6 +123,20 @@ def aulas_view(request):
         "aulas": [a.especializado() for a in selectors.aulas(tipo=tipo)],
         "tipo": tipo,
         "tipos": TipoAula.choices,
+    })
+
+
+@login_required
+def detalle_aula_view(request, pk):
+    aula = get_object_or_404(Aula, pk=pk).especializado()
+    periodo = request.GET.get("periodo") or None
+    sesiones = selectors.sesiones_de_aula(aula, periodo)
+    return render(request, "recursos/aula_detalle.html", {
+        "aula": aula,
+        "matriz": matriz(sesiones),
+        "sesiones_total": len(sesiones),
+        "periodo": periodo,
+        "periodos": selectors.periodos(),
     })
 
 
