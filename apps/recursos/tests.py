@@ -349,3 +349,84 @@ class AulasYGruposAvanzadoTest(AdminBase):
         self.client.post("/admin/recursos/aulateorica/",
                          {"action": "desactivar", "_selected_action": [a.pk, b.pk]})
         self.assertEqual(AulaTeorica.objects.filter(activa=False).count(), 2)
+
+
+class MatriculaYReportesAvanzadoTest(AdminBase):
+    def setUp(self):
+        super().setUp()
+        self.grupo = GrupoEstudiante.objects.create(periodo="2026-2", semestre=3, paralelo="A",
+                                                    cupo=2)
+
+    def test_integrar_varios_es_todo_o_nada(self):
+        estudiantes = [Estudiante.objects.create_user(username=f"v{i}", semestre=3)
+                       for i in range(3)]
+        with self.assertRaises(ValidationError):
+            recursos.integrar_varios(self.grupo, estudiantes)  # 3 estudiantes, cupo 2
+        self.assertEqual(self.grupo.numero_estudiantes(), 0)
+        recursos.integrar_varios(self.grupo, estudiantes[:2])
+        self.assertEqual(self.grupo.numero_estudiantes(), 2)
+
+    def test_historial_registra_quien_y_que(self):
+        estudiante = Estudiante.objects.create_user(username="hh", semestre=3)
+        self.client.post(reverse("recursos:integrar", args=[self.grupo.pk]),
+                         {"estudiante": estudiante.pk})
+        self.client.post(reverse("recursos:retirar", args=[self.grupo.pk, estudiante.pk]))
+        self.assertEqual(list(self.grupo.movimientos.values_list("accion", "realizado_por_id")),
+                         [("retirar", self.admin.pk), ("integrar", self.admin.pk)])
+
+    def test_inscribir_en_todas_las_materias_del_semestre(self):
+        Materia.objects.create(codigo="A", nombre="A", semestre=3)
+        Materia.objects.create(codigo="B", nombre="B", semestre=3)
+        Materia.objects.create(codigo="C", nombre="C", semestre=3, activa=False)
+        Materia.objects.create(codigo="D", nombre="D", semestre=1)
+        recursos.inscribir_en_todas(self.grupo)
+        self.assertEqual(sorted(self.grupo.materias.values_list("codigo", flat=True)), ["A", "B"])
+        with self.assertRaises(ValidationError):
+            recursos.inscribir_en_todas(self.grupo)
+
+    def test_estudiante_consulta_su_matricula(self):
+        materia = Materia.objects.create(codigo="POO", nombre="Programación OO", semestre=3)
+        self.grupo.materias.add(materia)
+        estudiante = Estudiante.objects.create_user(username="ana", semestre=3)
+        self.grupo.integrar(estudiante)
+        self.client.force_login(estudiante)
+        respuesta = self.client.get(reverse("recursos:mi_matricula"))
+        self.assertContains(respuesta, "Grupo 3A")
+        self.assertContains(respuesta, "Programación OO")
+
+    def test_exportar_reporte_a_csv(self):
+        AulaLaboratorio.objects.create(codigo="LAB-1", numero_equipos=25)
+        self.publicar_sesion()
+        respuesta = self.client.get(reverse("recursos:reporte", args=["aulas"]),
+                                    {"formato": "csv"})
+        texto = respuesta.content.decode("utf-8-sig")
+        self.assertIn("Código,Descripción", texto)
+        self.assertIn("LAB-1", texto)
+        self.assertIn("attachment", respuesta["Content-Disposition"])
+
+    def test_ocupacion_semanal_del_aula(self):
+        AulaLaboratorio.objects.create(codigo="LAB-1", numero_equipos=25)
+        self.publicar_sesion()  # 2 h de 84 posibles
+        self.assertEqual(recursos.reporte("aulas")[0].ocupacion, 2.4)
+
+    def test_materias_sin_docente(self):
+        con = Materia.objects.create(codigo="A", nombre="Con", semestre=1)
+        con.docentes.add(self.docente)
+        Materia.objects.create(codigo="B", nombre="Sin", semestre=1)
+        filas = recursos.reporte("materias", sin_docente=True)
+        self.assertEqual([f.materia.codigo for f in filas], ["B"])
+
+    def test_reporte_de_matricula_ordenado_por_apellido(self):
+        self.grupo.integrar(Estudiante.objects.create_user(username="zoe", last_name="Zambrano",
+                                                           semestre=3))
+        self.grupo.integrar(Estudiante.objects.create_user(username="ana", last_name="Alava",
+                                                           semestre=3))
+        filas = recursos.reporte("matricula", periodo="2026-2")
+        self.assertEqual([f.estudiante.username for f in filas], ["ana", "zoe"])
+
+    def test_avisos_en_la_portada(self):
+        Materia.objects.create(codigo="X", nombre="X", semestre=1)
+        AulaTeorica.objects.create(codigo="Z", activa=False)
+        respuesta = self.client.get(reverse("recursos:inicio"))
+        for texto in ("grupo(s) sin materias", "sin docente capacitado", "aula(s) desactivadas"):
+            self.assertContains(respuesta, texto)
