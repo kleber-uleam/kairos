@@ -1,0 +1,11 @@
+{% if pagina.has_other_pages %}
+<nav class="grupo-botones margen-arriba" aria-label="Páginas">
+    {% if pagina.has_previous %}
+    <a class="boton boton--fantasma boton--pequeno" href="?{% if consulta %}{{ consulta }}&{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a>
+    {% endif %}
+    <span class="texto-muted">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} registros</span>
+    {% if pagina.has_next %}
+    <a class="boton boton--fantasma boton--pequeno" href="?{% if consulta %}{{ consulta }}&{% endif %}pagina={{ pagina.next_page_number }}">Siguiente</a>
+    {% endif %}
+</nav>
+{% endif %}

@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
@@ -42,6 +43,17 @@ def _eliminar(request, objeto, volver):
     return redirect(volver)
 
 
+POR_PAGINA = 20
+
+
+def _paginar(request, consulta):
+    """Página pedida y la query string sin 'pagina', para los enlaces."""
+    pagina = Paginator(consulta, POR_PAGINA).get_page(request.GET.get("pagina"))
+    parametros = request.GET.copy()
+    parametros.pop("pagina", None)
+    return pagina, parametros.urlencode()
+
+
 @login_required
 def inicio_view(request):
     return render(request, "recursos/inicio.html", {"resumen": selectors.resumen()})
@@ -55,8 +67,11 @@ def inicio_view(request):
 def materias_view(request):
     semestre = request.GET.get("semestre") or None
     buscar = request.GET.get("q", "").strip()
+    pagina, consulta = _paginar(request, selectors.materias(semestre=semestre, buscar=buscar))
     return render(request, "recursos/materias.html", {
-        "materias": selectors.materias(semestre=semestre, buscar=buscar),
+        "materias": pagina,
+        "pagina": pagina,
+        "consulta": consulta,
         "semestre": semestre,
         "buscar": buscar,
     })
