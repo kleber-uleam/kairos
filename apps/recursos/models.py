@@ -146,6 +146,10 @@ class Aula(models.Model):
         }.get(self.tipo)
         return getattr(self, relacion, self) if relacion else self
 
+    def clean(self):
+        if self.capacidad < 1:
+            raise ValidationError({"capacidad": "El aula debe tener al menos 1 puesto."})
+
     # --- Métodos que cada subclase puede redefinir (polimorfismo) ---
 
     def capacidad_efectiva(self):
@@ -187,6 +191,12 @@ class AulaLaboratorio(Aula):
     class Meta:
         verbose_name = "aula de laboratorio"
         verbose_name_plural = "aulas de laboratorio"
+
+    def clean(self):
+        super().clean()
+        if self.numero_equipos < 1:
+            raise ValidationError(
+                {"numero_equipos": "Un laboratorio necesita al menos 1 equipo."})
 
     def capacidad_efectiva(self):
         # En un laboratorio el límite real es el número de equipos.
