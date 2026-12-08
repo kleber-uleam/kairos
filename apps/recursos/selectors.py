@@ -227,6 +227,22 @@ def reporte_grupos(periodo=None):
     return filas
 
 
+@dataclass(frozen=True)
+class FilaReporteMatricula:
+    grupo: object
+    estudiante: object
+
+
+def reporte_matricula(periodo=None, semestre=None):
+    """Una fila por estudiante matriculado, ordenado por grupo y apellido."""
+    filas = []
+    for grupo in grupos(periodo=periodo, semestre=semestre).prefetch_related("estudiantes"):
+        for estudiante in sorted(grupo.estudiantes.all(),
+                                 key=lambda e: (e.last_name.casefold(), e.username)):
+            filas.append(FilaReporteMatricula(grupo=grupo, estudiante=estudiante))
+    return filas
+
+
 def resumen():
     """Totales para la portada del módulo."""
     return {

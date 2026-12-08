@@ -378,7 +378,7 @@ def reporte_view(request, tipo):
         filtros["periodo"] = periodo
     if tipo == "aulas" and request.GET.get("tipo"):
         filtros["tipo"] = request.GET["tipo"]
-    if tipo == "materias" and request.GET.get("semestre"):
+    if tipo in ("materias", "matricula") and request.GET.get("semestre"):
         filtros["semestre"] = request.GET["semestre"]
     if tipo == "materias" and request.GET.get("sin_docente"):
         filtros["sin_docente"] = True

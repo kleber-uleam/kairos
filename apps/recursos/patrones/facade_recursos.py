@@ -51,6 +51,7 @@ class RecursosFacade:
             "aulas": selectors.reporte_aulas,
             "materias": selectors.reporte_materias,
             "grupos": selectors.reporte_grupos,
+            "matricula": selectors.reporte_matricula,
         }
         if nombre not in reportes:
             raise ValueError(f"Tipo de reporte no válido: {nombre}")

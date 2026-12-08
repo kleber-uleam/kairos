@@ -38,6 +38,15 @@ COLUMNAS = {
         ("Horas requeridas", lambda f: f.horas_requeridas),
         ("Horas programadas", lambda f: f.horas_programadas),
     ],
+    "matricula": [
+        ("Grupo", lambda f: f.grupo.codigo),
+        ("Periodo", lambda f: f.grupo.periodo),
+        ("Usuario", lambda f: f.estudiante.username),
+        ("Apellidos", lambda f: f.estudiante.last_name),
+        ("Nombres", lambda f: f.estudiante.first_name),
+        ("Correo", lambda f: f.estudiante.email),
+        ("Carrera", lambda f: f.estudiante.carrera),
+    ],
 }
 
 

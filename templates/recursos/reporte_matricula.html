@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Reporte de matrícula · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Reporte de matrícula</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            {% include "recursos/_filtro_periodo.html" %}
+            <label class="sr-solo" for="filtro-semestre">Semestre</label>
+            <input class="entrada" id="filtro-semestre" type="number" min="1" name="semestre" value="{{ filtros.semestre|default:'' }}" placeholder="Semestre">
+            <button type="submit" class="boton boton--secundario">Filtrar</button>
+        </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario" href="{{ url_csv }}">Exportar CSV</a>
+        </div>
+    </div>
+    <p class="ayuda margen-abajo">{{ filas|length }} estudiante(s) matriculados.</p>
+
+    <div class="tabla-envoltura">
+        <table>
+            <thead>
+                <tr><th>Grupo</th><th>Periodo</th><th>Usuario</th><th>Apellidos y nombres</th><th>Correo</th></tr>
+            </thead>
+            <tbody>
+                {% for fila in filas %}
+                <tr>
+                    <td><a href="{% url 'recursos:grupo_detalle' fila.grupo.pk %}">{{ fila.grupo.codigo }}</a></td>
+                    <td>{{ fila.grupo.periodo }}</td>
+                    <td>{{ fila.estudiante.username }}</td>
+                    <td>{{ fila.estudiante.last_name }} {{ fila.estudiante.first_name }}</td>
+                    <td>{{ fila.estudiante.email|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">No hay estudiantes matriculados con esos filtros.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
