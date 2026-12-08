@@ -35,6 +35,18 @@ class AccesoTest(TestCase):
             {"identificador": "nuevo", "password": "secreta123", "metodo": "password"})
         self.assertContains(respuesta, "Tu cuenta aún no ha sido activada")
 
+    def test_login_acepta_el_correo_como_identificador(self):
+        Administrador.objects.create_user(
+            username="correo", password="secreta123",
+            email="admin@uleam.edu.ec", estado=Usuario.Estado.ACTIVA)
+        respuesta = self.client.post(reverse("usuarios:login"),
+            {"identificador": "ADMIN@uleam.edu.ec", "password": "secreta123"})
+        self.assertRedirects(respuesta, reverse("panel_administrador"))
+
+    def test_login_no_pide_metodo_de_acceso(self):
+        respuesta = self.client.get(reverse("usuarios:login"))
+        self.assertNotContains(respuesta, "Método de acceso")
+
     def test_login_con_password_incorrecta_muestra_error(self):
         Estudiante.objects.create_user(username="est", password="secreta123")
         respuesta = self.client.post(reverse("usuarios:login"),
