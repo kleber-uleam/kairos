@@ -24,6 +24,17 @@
                 {{ form_integrar.estudiante }}
                 <button type="submit" class="boton boton--primario">Integrar</button>
             </form>
+            <details class="margen-abajo">
+                <summary>Integrar varios a la vez</summary>
+                <form method="post" action="{% url 'recursos:integrar_varios' grupo.pk %}" class="margen-arriba">
+                    {% csrf_token %}
+                    <fieldset class="campo">
+                        <legend class="etiqueta">Estudiantes de semestre {{ grupo.semestre }} sin grupo ({{ grupo.cupos_disponibles }} cupos libres)</legend>
+                        {{ form_varios.estudiantes }}
+                    </fieldset>
+                    <button type="submit" class="boton boton--primario">Integrar seleccionados</button>
+                </form>
+            </details>
             {% else %}
             <p class="ayuda">No hay estudiantes de semestre {{ grupo.semestre }} sin grupo en este periodo.</p>
             {% endif %}

@@ -34,6 +34,7 @@ urlpatterns = [
 
     # Matrícula
     path("grupos/<int:pk>/integrar/", views.integrar_view, name="integrar"),
+    path("grupos/<int:pk>/integrar-varios/", views.integrar_varios_view, name="integrar_varios"),
     path("grupos/<int:pk>/retirar/<int:estudiante_pk>/", views.retirar_view, name="retirar"),
     path("grupos/<int:pk>/inscribir/", views.inscribir_grupo_view, name="inscribir_grupo"),
     path("grupos/<int:pk>/materias/<int:materia_pk>/quitar/",

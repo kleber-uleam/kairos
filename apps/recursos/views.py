@@ -15,7 +15,7 @@ from apps.horarios.presentacion import matriz
 
 from .facade import recursos
 from .forms import (FORMULARIOS_AULA, AulasLibresForm, CopiarGruposForm, GrupoEstudianteForm, InscribirGrupoForm,
-                    IntegrarEstudianteForm, MateriaForm)
+                    IntegrarEstudianteForm, IntegrarVariosForm, MateriaForm)
 from .models import Aula, GrupoEstudiante, Materia, TipoAula
 
 
@@ -263,6 +263,8 @@ def detalle_grupo_view(request, pk):
         "materias": grupo.materias.all(),
         "form_integrar": IntegrarEstudianteForm(
             disponibles=selectors.estudiantes_disponibles(grupo)),
+        "form_varios": IntegrarVariosForm(
+            disponibles=selectors.estudiantes_disponibles(grupo)),
         "form_inscribir": InscribirGrupoForm(
             disponibles=selectors.materias_disponibles(grupo)),
     })
@@ -289,6 +291,19 @@ def integrar_view(request, pk):
     estudiante = form.cleaned_data["estudiante"]
     return _accion_matricula(request, grupo, recursos.integrar, estudiante,
                              exito=f"{estudiante.username} integrado al grupo.")
+
+
+@rol_requerido("administrador")
+@require_POST
+def integrar_varios_view(request, pk):
+    grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    form = IntegrarVariosForm(request.POST, disponibles=selectors.estudiantes_disponibles(grupo))
+    if not form.is_valid():
+        messages.error(request, "Selecciona al menos un estudiante.")
+        return redirect("recursos:grupo_detalle", pk=pk)
+    estudiantes = list(form.cleaned_data["estudiantes"])
+    return _accion_matricula(request, grupo, recursos.integrar_varios, estudiantes,
+                             exito=f"{len(estudiantes)} estudiante(s) integrados al grupo.")
 
 
 @rol_requerido("administrador")

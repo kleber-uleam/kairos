@@ -91,6 +91,17 @@ class IntegrarEstudianteForm(forms.Form):
             self.fields["estudiante"].queryset = disponibles
 
 
+class IntegrarVariosForm(forms.Form):
+    estudiantes = forms.ModelMultipleChoiceField(
+        queryset=Estudiante.objects.none(), widget=forms.CheckboxSelectMultiple
+    )
+
+    def __init__(self, *args, disponibles=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if disponibles is not None:
+            self.fields["estudiantes"].queryset = disponibles
+
+
 class InscribirGrupoForm(forms.Form):
     materias = forms.ModelMultipleChoiceField(
         queryset=Materia.objects.none(), widget=forms.CheckboxSelectMultiple
