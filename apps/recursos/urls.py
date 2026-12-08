@@ -10,6 +10,7 @@ urlpatterns = [
 
     # Materias
     path("materias/", views.materias_view, name="materias"),
+    path("materias/<int:pk>/", views.detalle_materia_view, name="materia_detalle"),
     path("materias/crear/", views.crear_materia_view, name="crear_materia"),
     path("materias/<int:pk>/editar/", views.editar_materia_view, name="editar_materia"),
     path("materias/<int:pk>/eliminar/", views.eliminar_materia_view, name="eliminar_materia"),

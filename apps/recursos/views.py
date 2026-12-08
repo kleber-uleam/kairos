@@ -62,6 +62,18 @@ def materias_view(request):
     })
 
 
+@login_required
+def detalle_materia_view(request, pk):
+    materia = get_object_or_404(Materia, pk=pk)
+    return render(request, "recursos/materia_detalle.html", {
+        "materia": materia,
+        "docentes": materia.docentes.order_by("last_name", "username"),
+        "prerrequisitos": materia.prerrequisitos.all(),
+        "habilita": materia.habilita.all(),
+        "grupos": selectors.grupos().filter(materias=materia),
+    })
+
+
 @rol_requerido("administrador")
 def crear_materia_view(request):
     return _formulario(request, MateriaForm(request.POST or None),

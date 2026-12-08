@@ -30,7 +30,7 @@
             <tbody>
                 {% for materia in materias %}
                 <tr>
-                    <td>{{ materia.codigo }}</td>
+                    <td><a href="{% url 'recursos:materia_detalle' materia.pk %}">{{ materia.codigo }}</a></td>
                     <td>{{ materia.nombre }}</td>
                     <td class="numero">{{ materia.semestre }}</td>
                     <td class="numero">{{ materia.horas_semanales }}</td>

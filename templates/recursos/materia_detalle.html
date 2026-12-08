@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}{{ materia.codigo }} · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <div>
+            <h1 class="margen-0">{{ materia.nombre }}</h1>
+            <p class="texto-muted margen-0">{{ materia.codigo }} · Semestre {{ materia.semestre }} · {{ materia.horas_semanales }} h semanales · {{ materia.get_modalidad_display }}{% if materia.requiere_aula %} · Aula {{ materia.get_tipo_aula_display|lower }}{% endif %}</p>
+        </div>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            {% if request.user.rol == "administrador" %}
+            <a class="boton boton--secundario boton--pequeno" href="{% url 'recursos:editar_materia' materia.pk %}">Editar</a>
+            {% endif %}
+            <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:materias' %}">Volver a materias</a>
+        </div>
+    </div>
+
+    <div class="rejilla margen-arriba">
+        <article class="tarjeta col-4 col-6">
+            <h2 class="tarjeta__titulo">Docentes capacitados</h2>
+            <ul>
+                {% for docente in docentes %}<li>{{ docente.get_full_name|default:docente.username }}</li>
+                {% empty %}<li class="texto-muted">Ningún docente registrado todavía.</li>{% endfor %}
+            </ul>
+        </article>
+        <article class="tarjeta col-4 col-6">
+            <h2 class="tarjeta__titulo">Prerrequisitos</h2>
+            <ul>
+                {% for previa in prerrequisitos %}<li><a href="{% url 'recursos:materia_detalle' previa.pk %}">{{ previa }}</a></li>
+                {% empty %}<li class="texto-muted">No tiene prerrequisitos.</li>{% endfor %}
+            </ul>
+            {% if habilita %}
+            <p class="ayuda">Es prerrequisito de: {% for m in habilita %}<a href="{% url 'recursos:materia_detalle' m.pk %}">{{ m.codigo }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+            {% endif %}
+        </article>
+    </div>
+
+    <div class="tabla-envoltura margen-arriba">
+        <table>
+            <caption class="sr-solo">Grupos inscritos</caption>
+            <thead><tr><th>Grupo</th><th>Periodo</th><th>Jornada</th><th class="numero">Estudiantes</th></tr></thead>
+            <tbody>
+                {% for grupo in grupos %}
+                <tr>
+                    <td><a href="{% url 'recursos:grupo_detalle' grupo.pk %}">{{ grupo.codigo }}</a></td>
+                    <td>{{ grupo.periodo }}</td>
+                    <td>{{ grupo.get_jornada_display }}</td>
+                    <td class="numero">{{ grupo.total_estudiantes }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">Ningún grupo está inscrito en esta materia.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
