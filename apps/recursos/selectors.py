@@ -14,7 +14,7 @@ from .models import Aula, GrupoEstudiante, Materia, TipoAula
 # --------------------------------------------------------------------------
 
 def materias(semestre=None, solo_activas=False):
-    consulta = Materia.objects.all()
+    consulta = Materia.objects.annotate(total_docentes=Count("docentes", distinct=True))
     if semestre:
         consulta = consulta.filter(semestre=semestre)
     if solo_activas:

@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from apps.usuarios.models import Estudiante
+from apps.usuarios.models import Docente, Estudiante
 
 
 class TipoAula(models.TextChoices):
@@ -38,9 +38,18 @@ class Materia(models.Model):
         help_text="Se ignora en materias virtuales.",
     )
     activa = models.BooleanField(default=True)
+    docentes = models.ManyToManyField(
+        Docente, related_name="materias_capacitado", blank=True,
+        verbose_name="docentes capacitados",
+        help_text="Profesores que pueden dictar esta materia.",
+    )
 
     class Meta:
         ordering = ["semestre", "nombre"]
+
+    def puede_dictarla(self, docente):
+        """¿El docente está capacitado para esta materia?"""
+        return self.docentes.filter(pk=docente.pk).exists()
 
     def requiere_aula(self):
         """Las materias virtuales no necesitan aula física."""

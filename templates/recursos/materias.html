@@ -21,7 +21,7 @@
             <thead>
                 <tr>
                     <th>Código</th><th>Nombre</th><th class="numero">Semestre</th>
-                    <th class="numero">Horas/sem.</th><th>Modalidad</th><th>Tipo de aula</th>
+                    <th class="numero">Horas/sem.</th><th>Modalidad</th><th>Tipo de aula</th><th class="numero">Docentes</th>
                     <th>Estado</th><th></th>
                 </tr>
             </thead>
@@ -34,6 +34,7 @@
                     <td class="numero">{{ materia.horas_semanales }}</td>
                     <td>{{ materia.get_modalidad_display }}</td>
                     <td>{% if materia.requiere_aula %}{{ materia.get_tipo_aula_display }}{% else %}—{% endif %}</td>
+                    <td class="numero">{{ materia.total_docentes }}</td>
                     <td>{% if materia.activa %}<span class="chip chip--activo">Activa</span>{% else %}<span class="chip">Inactiva</span>{% endif %}</td>
                     <td>
                         <div class="grupo-botones">
@@ -46,7 +47,7 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="8">No hay materias registradas.</td></tr>
+                <tr><td colspan="9">No hay materias registradas.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

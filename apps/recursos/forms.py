@@ -9,7 +9,8 @@ class MateriaForm(forms.ModelForm):
     class Meta:
         model = Materia
         fields = ["codigo", "nombre", "semestre", "horas_semanales",
-                  "modalidad", "tipo_aula", "activa"]
+                  "modalidad", "tipo_aula", "docentes", "activa"]
+        widgets = {"docentes": forms.CheckboxSelectMultiple}
 
 
 class AulaTeoricaForm(forms.ModelForm):
