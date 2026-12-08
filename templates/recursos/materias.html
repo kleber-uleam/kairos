@@ -7,6 +7,8 @@
     <div class="barra-herramientas">
         <h1 class="margen-0">Materias</h1>
         <form method="get" class="barra-herramientas__grupo">
+            <label class="sr-solo" for="buscar-materia">Buscar</label>
+            <input class="entrada" id="buscar-materia" type="search" name="q" value="{{ buscar }}" placeholder="Código o nombre">
             <label class="sr-solo" for="filtro-semestre">Semestre</label>
             <input class="entrada" id="filtro-semestre" type="number" min="1" name="semestre" value="{{ semestre|default:'' }}" placeholder="Semestre">
             <button type="submit" class="boton boton--secundario">Filtrar</button>

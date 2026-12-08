@@ -54,9 +54,11 @@ def inicio_view(request):
 @login_required
 def materias_view(request):
     semestre = request.GET.get("semestre") or None
+    buscar = request.GET.get("q", "").strip()
     return render(request, "recursos/materias.html", {
-        "materias": selectors.materias(semestre=semestre),
+        "materias": selectors.materias(semestre=semestre, buscar=buscar),
         "semestre": semestre,
+        "buscar": buscar,
     })
 
 

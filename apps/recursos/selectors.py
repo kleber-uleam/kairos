@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from apps.horarios.models import Horario, SesionClase
 from apps.usuarios.models import Estudiante
@@ -13,8 +13,10 @@ from .models import Aula, GrupoEstudiante, Materia, TipoAula
 # Listados (lectura para el CRUD)
 # --------------------------------------------------------------------------
 
-def materias(semestre=None, solo_activas=False):
+def materias(semestre=None, solo_activas=False, buscar=None):
     consulta = Materia.objects.annotate(total_docentes=Count("docentes", distinct=True))
+    if buscar:
+        consulta = consulta.filter(Q(codigo__icontains=buscar) | Q(nombre__icontains=buscar))
     if semestre:
         consulta = consulta.filter(semestre=semestre)
     if solo_activas:
