@@ -331,6 +331,18 @@ def inscribir_grupo_view(request, pk):
                              exito=f"Grupo inscrito en {len(materias)} materia(s).")
 
 
+@rol_requerido("estudiante")
+def mi_matricula_view(request):
+    """El estudiante consulta su grupo y sus materias de cada periodo."""
+    estudiante = get_object_or_404(Estudiante, pk=request.user.pk)
+    matriculas = [
+        {"grupo": grupo, "materias": grupo.materias.all(),
+         "companeros": grupo.numero_estudiantes() - 1}
+        for grupo in selectors.grupos_de(estudiante).order_by("-periodo")
+    ]
+    return render(request, "recursos/mi_matricula.html", {"matriculas": matriculas})
+
+
 @rol_requerido("administrador")
 @require_POST
 def inscribir_todas_view(request, pk):
