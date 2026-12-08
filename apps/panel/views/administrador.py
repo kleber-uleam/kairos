@@ -3,6 +3,7 @@ from django.shortcuts import render
 from apps.horarios.models import Horario
 from apps.horarios.presentacion import matriz
 from apps.panel.presentacion import (conflictos_abiertos, resumen_administrador)
+from apps.recursos.selectors import periodo_activo
 from apps.usuarios.decoradores import rol_requerido
 
 from .comun import contexto_panel
@@ -10,7 +11,7 @@ from .comun import contexto_panel
 
 @rol_requerido("administrador")
 def panel_administrador_view(request):
-    periodo = request.GET.get("periodo") or None
+    periodo = request.GET.get("periodo") or periodo_activo()
     horarios = Horario.objects.all()
     if periodo:
         horarios = horarios.filter(periodo=periodo)

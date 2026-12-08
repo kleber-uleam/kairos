@@ -289,3 +289,23 @@ class AccesoHorariosTest(BaseHorario):
             follow=True)
         self.assertRedirects(respuesta, reverse("horarios:lista"))
         self.assertContains(respuesta, "No tienes permiso")
+
+
+class BotonNuevoHorarioTest(BaseHorario):
+    """El alta e importación son solo de administración: sus botones no se
+    muestran a docente ni a estudiante."""
+
+    def test_administrador_ve_el_boton(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
+        respuesta = self.client.get(reverse("horarios:lista"))
+        self.assertContains(respuesta, "Nuevo horario")
+        self.assertContains(respuesta, "Importar")
+
+    def test_docente_y_estudiante_no_ven_el_boton(self):
+        docente = self.horario.sesiones.first().profesor
+        for usuario, rol in ((docente, "docente"), (self.estudiante, "estudiante")):
+            with self.subTest(rol=rol):
+                self.client.force_login(usuario)
+                respuesta = self.client.get(reverse("horarios:lista"))
+                self.assertNotContains(respuesta, "Nuevo horario")
+                self.assertNotContains(respuesta, "Importar")
