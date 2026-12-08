@@ -13,6 +13,9 @@ class DisponibilidadBuilder:
     """Arma la disponibilidad semanal de un docente paso a paso."""
 
     DIAS_VALIDOS = {valor for valor, _ in DisponibilidadDocente.DIAS}
+    # Jornada de la universidad: matutina y vespertina
+    JORNADA_INICIO = time(7, 0)
+    JORNADA_FIN = time(21, 0)
     MODALIDADES_VALIDAS = set(DisponibilidadDocente.Modalidad.values)
 
     def __init__(self, docente: Docente):
@@ -39,6 +42,10 @@ class DisponibilidadBuilder:
         inicio, fin = self._a_hora(inicio), self._a_hora(fin)
         if inicio >= fin:
             raise DisponibilidadInvalida("hora_fin debe ser mayor que hora_inicio")
+        if inicio < self.JORNADA_INICIO or fin > self.JORNADA_FIN:
+            raise DisponibilidadInvalida(
+                f"La franja debe estar dentro de la jornada "
+                f"{self.JORNADA_INICIO:%H:%M}-{self.JORNADA_FIN:%H:%M}")
         self._franjas.append((self._dia, inicio, fin, self._modalidad))
         return self
 

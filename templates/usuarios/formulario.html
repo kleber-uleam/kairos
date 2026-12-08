@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="tarjeta">
+        <h1>{{ titulo }}</h1>
+        {% if descripcion %}<p class="texto-muted">{{ descripcion }}</p>{% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="aviso aviso--error margen-abajo" role="alert">
+            <span class="aviso__icono" aria-hidden="true">!</span>
+            <span>{% for error in form.non_field_errors %}{{ error }} {% endfor %}</span>
+        </div>
+        {% endif %}
+
+        <form method="post" data-enviando>
+            {% csrf_token %}
+            {% for campo in form %}
+                {% include "recursos/_campo.html" %}
+            {% endfor %}
+            <div class="grupo-botones margen-arriba">
+                <button type="submit" class="boton boton--primario">{{ boton|default:"Guardar" }}</button>
+                <a class="boton boton--fantasma" href="{% url volver %}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

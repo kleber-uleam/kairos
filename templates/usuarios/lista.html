@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="barra-herramientas">
+        <h1 class="margen-0">Usuarios</h1>
+        <form method="get" class="barra-herramientas__grupo">
+            <label class="sr-solo" for="buscar">Buscar</label>
+            <input class="entrada" id="buscar" type="search" name="q" value="{{ filtros.q|default:'' }}" placeholder="Usuario, nombre o correo">
+            <label class="sr-solo" for="filtro-rol">Rol</label>
+            <select class="entrada" id="filtro-rol" name="rol">
+                <option value="">Todos los roles</option>
+                {% for valor, nombre in roles %}
+                <option value="{{ valor }}"{% if valor == filtros.rol %} selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <label class="sr-solo" for="filtro-estado">Estado</label>
+            <select class="entrada" id="filtro-estado" name="estado">
+                <option value="">Todos los estados</option>
+                {% for valor, nombre in estados %}
+                <option value="{{ valor }}"{% if valor == filtros.estado %} selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="boton boton--secundario">Filtrar</button>
+        </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario" href="{% url 'usuarios:exportar' %}?{{ consulta }}">Exportar CSV</a>
+            <a class="boton boton--primario" href="{% url 'usuarios:crear' %}">Crear docente o administrador</a>
+        </div>
+    </div>
+
+    <div class="tabla-envoltura margen-arriba">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col"><span class="sr-solo">Acciones</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for usuario, transiciones in usuarios %}
+                <tr>
+                    <td><a href="{% url 'usuarios:detalle' usuario.pk %}">{{ usuario.username }}</a></td>
+                    <td>{{ usuario.get_full_name|default:"—" }}</td>
+                    <td>{{ usuario.email|default:"—" }}</td>
+                    <td>{{ usuario.get_rol_display }}</td>
+                    <td>{{ usuario.get_estado_display }}</td>
+                    <td>
+                        {% if usuario.pk != request.user.pk %}
+                        <div class="grupo-botones">
+                            {% for valor, nombre in transiciones %}
+                            <form method="post" action="{% url 'usuarios:cambiar_estado' usuario.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="estado" value="{{ valor }}">
+                                <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+                                <button type="submit" class="boton {% if valor == 'activa' %}boton--secundario{% else %}boton--peligro{% endif %} boton--pequeno">
+                                    {% if valor == "activa" %}Activar{% elif valor == "suspendida" %}Suspender{% elif valor == "bloqueada" %}Bloquear{% else %}{{ nombre }}{% endif %}
+                                </button>
+                            </form>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">No hay usuarios con esos filtros.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagina.has_other_pages %}
+    <nav class="grupo-botones margen-arriba" aria-label="Páginas">
+        {% if pagina.has_previous %}
+        <a class="boton boton--fantasma boton--pequeno" href="?{{ consulta }}&pagina={{ pagina.previous_page_number }}">Anterior</a>
+        {% endif %}
+        <span class="texto-muted">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} usuarios</span>
+        {% if pagina.has_next %}
+        <a class="boton boton--fantasma boton--pequeno" href="?{{ consulta }}&pagina={{ pagina.next_page_number }}">Siguiente</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

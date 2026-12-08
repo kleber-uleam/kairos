@@ -29,6 +29,7 @@
                 <a href="{% url 'horarios:lista' %}" class="encabezado__enlace">Horarios</a>
                 <a href="{% url 'recursos:inicio' %}" class="encabezado__enlace">Recursos</a>
                 <a href="{% url 'conflictos:lista' %}" class="encabezado__enlace">Conflictos</a>
+                <a href="{% url 'usuarios:lista' %}" class="encabezado__enlace">Usuarios</a>
                 {% elif rol == "docente" %}
                 <a href="{% url 'panel_docente' %}" class="encabezado__enlace">Mi docencia</a>
                 <a href="{% url 'horarios:lista' %}" class="encabezado__enlace">Horarios</a>
@@ -39,6 +40,7 @@
                 {% endif %}
             {% endwith %}
             <a href="{% url 'notificaciones:bandeja' %}" class="encabezado__enlace">Avisos</a>
+            <a href="{% url 'usuarios:perfil' %}" class="encabezado__enlace">Mi perfil</a>
             <form class="encabezado__salir" method="post" action="{% url 'usuarios:logout' %}">
                 {% csrf_token %}
                 <button type="submit" class="encabezado__enlace">Salir</button>

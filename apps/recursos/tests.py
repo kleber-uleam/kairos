@@ -140,6 +140,17 @@ class ReportesTest(Base):
         with self.assertRaises(ValueError):
             recursos.reporte("docentes")
 
+    def test_reporte_aulas_filtrado_por_tipo(self):
+        filas = recursos.reporte("aulas", tipo=TipoAula.LABORATORIO)
+        self.assertEqual([f.aula.codigo for f in filas], ["LAB-1"])
+        self.assertEqual(recursos.reporte("aulas", tipo=TipoAula.TEORICA), [])
+
+    def test_vista_reporte_aulas_con_filtro_tipo(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
+        respuesta = self.client.get(reverse("recursos:reporte", args=["aulas"]),
+                                    {"periodo": "", "tipo": "teorica"})
+        self.assertEqual(respuesta.status_code, 200)
+
 
 class VistasTest(Base):
     def test_paginas_cargan(self):

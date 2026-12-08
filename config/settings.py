@@ -133,3 +133,6 @@ AUTH_USER_MODEL = 'usuarios.Usuario'
 LOGIN_URL = '/usuarios/login/'
 LOGIN_REDIRECT_URL = 'inicio'
 LOGOUT_REDIRECT_URL = 'inicio'
+# Correo: en desarrollo los mensajes (p. ej. recuperar contraseña) se muestran en la consola
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "Kairós <no-responder@uleam.edu.ec>"

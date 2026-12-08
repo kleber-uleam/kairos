@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <div class="tarjeta">
+        <h1>{{ titulo }}</h1>
+        <p>{{ mensaje }}</p>
+        <div class="grupo-botones margen-arriba">
+            <a class="boton boton--primario" href="{% url 'usuarios:login' %}">Ir a iniciar sesión</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
