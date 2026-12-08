@@ -5,8 +5,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
-from apps.usuarios.decoradores import rol_requerido
-from apps.usuarios.models import Estudiante
+from apps.usuarios.decoradores import rol_requerido, usuario_actual
+from apps.usuarios.models import Estudiante, Usuario
 
 from . import selectors
 from .facade import recursos
@@ -163,6 +163,13 @@ def eliminar_grupo_view(request, pk):
 @login_required
 def detalle_grupo_view(request, pk):
     grupo = get_object_or_404(GrupoEstudiante, pk=pk)
+    perfil = usuario_actual(request)
+    # El estudiante solo consulta su propia matrícula; docentes y administración
+    # necesitan ver cualquier grupo para programar clases.
+    if (perfil.rol == Usuario.Rol.ESTUDIANTE
+            and not grupo.estudiantes.filter(pk=perfil.pk).exists()):
+        messages.error(request, "Solo puedes ver la matrícula de tu propio grupo.")
+        return redirect("recursos:grupos")
     return render(request, "recursos/grupo_detalle.html", {
         "grupo": grupo,
         "estudiantes": grupo.estudiantes.order_by("last_name", "username"),

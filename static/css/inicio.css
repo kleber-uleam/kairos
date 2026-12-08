@@ -557,6 +557,13 @@ sólo compone la portada con las variables y clases del sistema.
     .inicio-maqueta__dias {
         gap: 0.375rem;
     }
+
+    /* El halo decorativo no debe salirse del ancho de la pantalla */
+    .inicio-hero__visual::before {
+        inset: -8% 0 auto auto;
+        width: 12rem;
+        height: 12rem;
+    }
 }
 
 @media (max-width: 420px) {

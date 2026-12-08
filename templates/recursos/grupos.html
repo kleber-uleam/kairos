@@ -10,9 +10,11 @@
             {% include "recursos/_filtro_periodo.html" %}
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
+        {% if user.especializado.rol == "administrador" %}
         <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
             <a class="boton boton--primario" href="{% url 'recursos:crear_grupo' %}">Nuevo grupo</a>
         </div>
+        {% endif %}
     </div>
 
     <div class="tabla-envoltura">
@@ -36,11 +38,13 @@
                     <td>
                         <div class="grupo-botones">
                             <a class="boton boton--secundario boton--pequeno" href="{% url 'recursos:grupo_detalle' grupo.pk %}">Matrícula</a>
+                            {% if user.especializado.rol == "administrador" %}
                             <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:editar_grupo' grupo.pk %}">Editar</a>
                             <form method="post" action="{% url 'recursos:eliminar_grupo' grupo.pk %}" data-confirmar="¿Eliminar el grupo {{ grupo.codigo }}?">
                                 {% csrf_token %}
                                 <button type="submit" class="boton boton--peligro boton--pequeno">Eliminar</button>
                             </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>

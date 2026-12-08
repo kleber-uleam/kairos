@@ -1,40 +1,42 @@
 {% comment %}
-    Secciones del panel. `seccion` marca la sección activa con aria-current y
-    `rol` rotula el menú. Las secciones cuyas rutas aún no existen se muestran
-    deshabilitadas hasta que su tarea las conecte.
+    Secciones del panel. `seccion_actual` (context processor) marca con
+    aria-current la sección de la ruta abierta, incluidas sus subsecciones, y
+    `rol` rotula el menú.
 {% endcomment %}
 <nav class="panel-nav" aria-label="Navegación del panel">
     {% if rol %}<p class="panel-nav__rol">{{ rol|capfirst }}</p>{% endif %}
     <ul class="panel-nav__lista">
         <li>
             <a class="panel-nav__enlace" href="{% url 'inicio' %}"
-               {% if seccion == "inicio" %}aria-current="page"{% endif %}>Inicio</a>
+               {% if seccion_actual == "inicio" %}aria-current="page"{% endif %}>Inicio</a>
         </li>
         <li>
             <a class="panel-nav__enlace" href="{% url 'horarios:lista' %}"
-               {% if seccion == "horarios" %}aria-current="page"{% endif %}>Horarios</a>
+               {% if seccion_actual == "horarios" %}aria-current="page"{% endif %}>Horarios</a>
         </li>
         <li>
             <a class="panel-nav__enlace" href="{% url 'recursos:inicio' %}"
-               {% if seccion == "recursos" %}aria-current="page"{% endif %}>Recursos</a>
-        </li>
-        <li>
-            <a class="panel-nav__enlace" href="{% url 'conflictos:lista' %}"
-               {% if seccion == "conflictos" %}aria-current="page"{% endif %}>Conflictos</a>
+               {% if seccion_actual == "recursos" %}aria-current="page"{% endif %}>Recursos</a>
         </li>
         {% if rol == "administrador" %}
         <li>
+            <a class="panel-nav__enlace" href="{% url 'conflictos:lista' %}"
+               {% if seccion_actual == "conflictos" %}aria-current="page"{% endif %}>Conflictos</a>
+        </li>
+        <li>
             <a class="panel-nav__enlace" href="{% url 'usuarios:lista' %}"
-               {% if seccion == "usuarios" %}aria-current="page"{% endif %}>Usuarios</a>
+               {% if seccion_actual == "usuarios" %}aria-current="page"{% endif %}>Usuarios</a>
+        </li>
+        {% endif %}
+        {% if rol == "docente" %}
+        <li>
+            <a class="panel-nav__enlace" href="{% url 'usuarios:disponibilidad' %}"
+               {% if seccion_actual == "disponibilidad" %}aria-current="page"{% endif %}>Disponibilidad</a>
         </li>
         {% endif %}
         <li>
-            <a class="panel-nav__enlace" href="{% url 'usuarios:disponibilidad' %}"
-               {% if seccion == "disponibilidad" %}aria-current="page"{% endif %}>Disponibilidad</a>
-        </li>
-        <li>
             <a class="panel-nav__enlace" href="{% url 'recursos:grupos' %}"
-               {% if seccion == "inscripcion" %}aria-current="page"{% endif %}>Inscripción</a>
+               {% if seccion_actual == "inscripcion" %}aria-current="page"{% endif %}>Inscripción</a>
         </li>
     </ul>
 </nav>

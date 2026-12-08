@@ -15,7 +15,7 @@ from apps.notificaciones.patrones.observer import Evento
 from apps.usuarios.decoradores import rol_requerido
 from apps.usuarios.models import Estudiante
 
-from . import selectors
+from . import acceso, selectors
 from .facade import horarios
 from .forms import HorarioForm, SesionClaseForm
 from .models import Horario, SesionClase
@@ -24,11 +24,20 @@ from .presentacion import matriz
 from .services import DatosSesion
 
 
+def _horario_visible(request, pk):
+    """El horario pedido, o None con aviso si el usuario no puede verlo."""
+    horario = get_object_or_404(Horario, pk=pk)
+    if acceso.puede_ver(request.user, horario):
+        return horario
+    messages.error(request, "No tienes permiso para ver este horario.")
+    return None
+
+
 @login_required
 def lista_view(request):
     periodo = request.GET.get("periodo") or None
     return render(request, "horarios/lista.html", {
-        "horarios": selectors.listado(periodo),
+        "horarios": acceso.visibles(request.user, selectors.listado(periodo)),
         "periodo": periodo,
         "periodos": periodos(),
     })
@@ -36,7 +45,9 @@ def lista_view(request):
 
 @login_required
 def rejilla_view(request, pk):
-    horario = get_object_or_404(Horario, pk=pk)
+    horario = _horario_visible(request, pk)
+    if horario is None:
+        return redirect("horarios:lista")
     return render(request, "horarios/rejilla.html", {
         "horario": horario,
         "matriz": matriz(horario.sesiones.all()),
@@ -54,7 +65,9 @@ def crear_horario_view(request):
 
 @login_required
 def detalle_horario_view(request, pk):
-    horario = get_object_or_404(Horario, pk=pk)
+    horario = _horario_visible(request, pk)
+    if horario is None:
+        return redirect("horarios:lista")
     return render(
         request,
         "horarios/detalle.html",
