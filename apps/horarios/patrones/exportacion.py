@@ -8,18 +8,23 @@ from django.core.exceptions import ValidationError
 from ..models import Horario
 
 
+# Claves canónicas compartidas con los importadores CSV/JSON, de modo que
+# un archivo exportado se pueda volver a importar sin retocarlo.
+CAMPOS = ["asignatura", "docente", "paralelo", "espacio", "dia", "desde", "hasta"]
+
+
 def _filas(horario):
     return [
         {
-            "materia": s.materia,
-            "profesor": str(s.profesor),
-            "grupo": s.grupo,
-            "aula": s.aula,
+            "asignatura": s.materia,
+            "docente": s.profesor.username,
+            "paralelo": s.grupo,
+            "espacio": s.aula,
             "dia": s.get_dia_display(),
-            "inicio": s.hora_inicio.strftime("%H:%M"),
-            "fin": s.hora_fin.strftime("%H:%M"),
+            "desde": s.hora_inicio.strftime("%H:%M"),
+            "hasta": s.hora_fin.strftime("%H:%M"),
         }
-        for s in horario.sesiones.all()
+        for s in horario.sesiones.select_related("profesor")
     ]
 
 
@@ -40,8 +45,7 @@ class ExportarCSV(EstrategiaExportacion):
 
     def exportar(self, horario):
         salida = io.StringIO()
-        campos = ["materia", "profesor", "grupo", "aula", "dia", "inicio", "fin"]
-        escritor = csv.DictWriter(salida, fieldnames=campos)
+        escritor = csv.DictWriter(salida, fieldnames=CAMPOS)
         escritor.writeheader()
         escritor.writerows(_filas(horario))
         return salida.getvalue()
@@ -52,12 +56,8 @@ class ExportarJSON(EstrategiaExportacion):
     content_type = "application/json"
 
     def exportar(self, horario):
-        datos = {
-            "nombre": horario.nombre,
-            "periodo": horario.periodo,
-            "sesiones": _filas(horario),
-        }
-        return json.dumps(datos, ensure_ascii=False, indent=2)
+        # Lista de sesiones: mismo contrato que ImportadorJSON.
+        return json.dumps(_filas(horario), ensure_ascii=False, indent=2)
 
 
 class ExportarTexto(EstrategiaExportacion):
@@ -68,8 +68,8 @@ class ExportarTexto(EstrategiaExportacion):
         lineas = [f"{horario.nombre} ({horario.periodo})", ""]
         for f in _filas(horario):
             lineas.append(
-                f"{f['dia']} {f['inicio']}-{f['fin']} | {f['materia']} | "
-                f"{f['profesor']} | {f['grupo']} | {f['aula']}"
+                f"{f['dia']} {f['desde']}-{f['hasta']} | {f['asignatura']} | "
+                f"{f['docente']} | {f['paralelo']} | {f['espacio']}"
             )
         return "\n".join(lineas)
 
