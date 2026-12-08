@@ -43,9 +43,37 @@ class Materia(models.Model):
         verbose_name="docentes capacitados",
         help_text="Profesores que pueden dictar esta materia.",
     )
+    prerrequisitos = models.ManyToManyField(
+        "self", symmetrical=False, related_name="habilita", blank=True,
+        help_text="Materias que se deben aprobar antes.",
+    )
 
     class Meta:
         ordering = ["semestre", "nombre"]
+
+    def todos_los_prerrequisitos(self):
+        """Prerrequisitos directos e indirectos (recorrido del grafo)."""
+        vistos, pendientes = set(), list(self.prerrequisitos.all())
+        while pendientes:
+            materia = pendientes.pop()
+            if materia.pk in vistos:
+                continue
+            vistos.add(materia.pk)
+            pendientes.extend(materia.prerrequisitos.all())
+        return Materia.objects.filter(pk__in=vistos)
+
+    def validar_prerrequisitos(self, candidatas):
+        """Evita ciclos: una materia no puede depender de sí misma."""
+        for candidata in candidatas:
+            if candidata.pk == self.pk:
+                raise ValidationError("Una materia no puede ser prerrequisito de sí misma.")
+            if self.pk and candidata.todos_los_prerrequisitos().filter(pk=self.pk).exists():
+                raise ValidationError(
+                    f"{candidata.codigo} ya depende de {self.codigo}: se formaría un ciclo.")
+            if candidata.semestre >= self.semestre:
+                raise ValidationError(
+                    f"{candidata.codigo} es de semestre {candidata.semestre}; "
+                    f"un prerrequisito debe ser de un semestre anterior.")
 
     def puede_dictarla(self, docente):
         """¿El docente está capacitado para esta materia?"""

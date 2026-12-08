@@ -1,4 +1,5 @@
 from django import forms
+from django.core.exceptions import ValidationError
 
 from apps.usuarios.models import Estudiante
 
@@ -9,8 +10,25 @@ class MateriaForm(forms.ModelForm):
     class Meta:
         model = Materia
         fields = ["codigo", "nombre", "semestre", "horas_semanales",
-                  "modalidad", "tipo_aula", "docentes", "activa"]
-        widgets = {"docentes": forms.CheckboxSelectMultiple}
+                  "modalidad", "tipo_aula", "docentes", "prerrequisitos", "activa"]
+        widgets = {"docentes": forms.CheckboxSelectMultiple,
+                   "prerrequisitos": forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:  # una materia no se ofrece como su propio prerrequisito
+            self.fields["prerrequisitos"].queryset = Materia.objects.exclude(pk=self.instance.pk)
+
+    def clean_prerrequisitos(self):
+        candidatas = self.cleaned_data.get("prerrequisitos")
+        materia = self.instance
+        materia.semestre = self.cleaned_data.get("semestre") or materia.semestre
+        materia.codigo = self.cleaned_data.get("codigo") or materia.codigo
+        try:
+            materia.validar_prerrequisitos(candidatas or [])
+        except ValidationError as error:
+            raise forms.ValidationError(error.messages)
+        return candidatas
 
 
 class AulaTeoricaForm(forms.ModelForm):
