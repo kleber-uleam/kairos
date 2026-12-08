@@ -4,6 +4,11 @@ from django.db import models
 from apps.usuarios.models import Docente, Estudiante
 
 
+def normalizar_codigo(codigo):
+    """'  poo 301 ' -> 'POO-301': sin espacios sobrantes y en mayúsculas."""
+    return "-".join(codigo.split()).upper()
+
+
 class TipoAula(models.TextChoices):
     """Tipos de aula del sistema (enumeración)."""
     TEORICA = "teorica", "Teórica"
@@ -50,6 +55,10 @@ class Materia(models.Model):
 
     class Meta:
         ordering = ["semestre", "nombre"]
+
+    def save(self, *args, **kwargs):
+        self.codigo = normalizar_codigo(self.codigo)
+        super().save(*args, **kwargs)
 
     def todos_los_prerrequisitos(self):
         """Prerrequisitos directos e indirectos (recorrido del grafo)."""
@@ -118,6 +127,7 @@ class Aula(models.Model):
         ordering = ["codigo"]
 
     def save(self, *args, **kwargs):
+        self.codigo = normalizar_codigo(self.codigo)
         if self.TIPO_FIJO:
             self.tipo = self.TIPO_FIJO
         super().save(*args, **kwargs)

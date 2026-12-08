@@ -3,10 +3,29 @@ from django.core.exceptions import ValidationError
 
 from apps.usuarios.models import Estudiante
 
-from .models import AulaLaboratorio, AulaTeorica, GrupoEstudiante, Materia, TipoAula
+from .models import normalizar_codigo, Aula, AulaLaboratorio, AulaTeorica, GrupoEstudiante, Materia, TipoAula
 
 
-class MateriaForm(forms.ModelForm):
+class CodigoNormalizadoMixin:
+    """Valida el código ya normalizado: 'b 204' y 'B-204' cuentan como repetidos.
+
+    Cada formulario indica en `modelo_codigo` en qué tabla se buscan repetidos
+    (las aulas teóricas y de laboratorio comparten códigos con Aula).
+    """
+    modelo_codigo = None
+
+    def clean_codigo(self):
+        codigo = normalizar_codigo(self.cleaned_data["codigo"])
+        repetido = (self.modelo_codigo.objects.filter(codigo=codigo)
+                    .exclude(pk=self.instance.pk).exists())
+        if repetido:
+            raise forms.ValidationError(f"Ya existe un registro con el código {codigo}.")
+        return codigo
+
+
+class MateriaForm(CodigoNormalizadoMixin, forms.ModelForm):
+    modelo_codigo = Materia
+
     class Meta:
         model = Materia
         fields = ["codigo", "nombre", "semestre", "horas_semanales",
@@ -31,14 +50,18 @@ class MateriaForm(forms.ModelForm):
         return candidatas
 
 
-class AulaTeoricaForm(forms.ModelForm):
+class AulaTeoricaForm(CodigoNormalizadoMixin, forms.ModelForm):
+    modelo_codigo = Aula
+
     class Meta:
         model = AulaTeorica
         fields = ["codigo", "nombre", "edificio", "capacidad",
                   "tiene_proyector", "activa"]
 
 
-class AulaLaboratorioForm(forms.ModelForm):
+class AulaLaboratorioForm(CodigoNormalizadoMixin, forms.ModelForm):
+    modelo_codigo = Aula
+
     class Meta:
         model = AulaLaboratorio
         fields = ["codigo", "nombre", "edificio", "capacidad",
