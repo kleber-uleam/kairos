@@ -12,6 +12,9 @@
             <input class="entrada" id="filtro-semestre" type="number" min="1" name="semestre" value="{{ filtros.semestre|default:'' }}" placeholder="Semestre">
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario" href="{{ url_csv }}">Exportar CSV</a>
+        </div>
     </div>
     <p class="ayuda margen-abajo">Horas requeridas = horas semanales × grupos inscritos. Horas programadas = sesiones en horarios publicados.</p>
 

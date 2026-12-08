@@ -13,6 +13,7 @@ from apps.usuarios.models import Estudiante
 from . import selectors
 from apps.horarios.presentacion import matriz
 
+from .exportar import reporte_csv
 from .facade import recursos
 from .forms import (FORMULARIOS_AULA, AulasLibresForm, CopiarGruposForm, GrupoEstudianteForm, InscribirGrupoForm,
                     IntegrarEstudianteForm, IntegrarVariosForm, MateriaForm)
@@ -383,7 +384,12 @@ def reporte_view(request, tipo):
         filas = recursos.reporte(tipo, **filtros)
     except ValueError:
         raise Http404("Tipo de reporte no válido")
+    if request.GET.get("formato") == "csv":
+        return reporte_csv(tipo, filas)
+    parametros = request.GET.copy()
+    parametros["formato"] = "csv"
     return render(request, f"recursos/reporte_{tipo}.html", {
+        "url_csv": "?" + parametros.urlencode(),
         "filas": filas,
         "periodo": periodo,
         "periodos": selectors.periodos(),

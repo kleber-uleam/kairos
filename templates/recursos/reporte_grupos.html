@@ -10,6 +10,9 @@
             {% include "recursos/_filtro_periodo.html" %}
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario" href="{{ url_csv }}">Exportar CSV</a>
+        </div>
     </div>
     <p class="ayuda margen-abajo">Horas programadas = sesiones de horarios publicados cuyo grupo coincide con el código del grupo (p. ej. 3A).</p>
 
