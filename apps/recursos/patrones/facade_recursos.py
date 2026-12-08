@@ -22,11 +22,20 @@ class RecursosFacade:
         return eliminadores[objeto._meta.model_name](objeto)
 
     # --- Matrícula ---
-    def integrar(self, grupo, estudiante):
-        return services.integrar(grupo, estudiante)
+    def integrar(self, grupo, estudiante, por=None):
+        return services.integrar(grupo, estudiante, por=por)
 
-    def retirar(self, grupo, estudiante):
-        return services.retirar(grupo, estudiante)
+    def integrar_varios(self, grupo, estudiantes, por=None):
+        return services.integrar_varios(grupo, estudiantes, por=por)
+
+    def retirar(self, grupo, estudiante, por=None):
+        return services.retirar(grupo, estudiante, por=por)
+
+    def copiar_grupos(self, periodo_origen, periodo_destino):
+        return services.copiar_grupos(periodo_origen, periodo_destino)
+
+    def inscribir_en_todas(self, grupo):
+        return services.inscribir_en_todas(grupo)
 
     def inscribir_grupo(self, grupo, materias):
         return services.inscribir_grupo(grupo, materias)
@@ -42,6 +51,7 @@ class RecursosFacade:
             "aulas": selectors.reporte_aulas,
             "materias": selectors.reporte_materias,
             "grupos": selectors.reporte_grupos,
+            "matricula": selectors.reporte_matricula,
         }
         if nombre not in reportes:
             raise ValueError(f"Tipo de reporte no válido: {nombre}")

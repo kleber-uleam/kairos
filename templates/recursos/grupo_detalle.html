@@ -25,6 +25,17 @@
                 {{ form_integrar.estudiante }}
                 <button type="submit" class="boton boton--primario">Integrar</button>
             </form>
+            <details class="margen-abajo">
+                <summary>Integrar varios a la vez</summary>
+                <form method="post" action="{% url 'recursos:integrar_varios' grupo.pk %}" class="margen-arriba">
+                    {% csrf_token %}
+                    <fieldset class="campo">
+                        <legend class="etiqueta">Estudiantes de semestre {{ grupo.semestre }} sin grupo ({{ grupo.cupos_disponibles }} cupos libres)</legend>
+                        {{ form_varios.estudiantes }}
+                    </fieldset>
+                    <button type="submit" class="boton boton--primario">Integrar seleccionados</button>
+                </form>
+            </details>
             {% else %}
             <p class="ayuda">No hay estudiantes de semestre {{ grupo.semestre }} sin grupo en este periodo.</p>
             {% endif %}
@@ -66,7 +77,10 @@
                     <legend class="etiqueta">Inscribir al grupo en:</legend>
                     {{ form_inscribir.materias }}
                 </fieldset>
-                <button type="submit" class="boton boton--primario">Inscribir grupo</button>
+                <div class="grupo-botones">
+                    <button type="submit" class="boton boton--primario">Inscribir grupo</button>
+                    <button type="submit" class="boton boton--secundario" formaction="{% url 'recursos:inscribir_todas' grupo.pk %}" formnovalidate>Inscribir en todas las de semestre {{ grupo.semestre }}</button>
+                </div>
             </form>
             {% else %}
             <p class="ayuda">No hay más materias activas de semestre {{ grupo.semestre }} para inscribir.</p>
@@ -98,6 +112,26 @@
                 </table>
             </div>
         </article>
+    </div>
+    <div class="tarjeta margen-arriba">
+        <h2 class="tarjeta__titulo">Historial de matrícula</h2>
+        <div class="tabla-envoltura">
+            <table>
+                <thead><tr><th>Fecha</th><th>Estudiante</th><th>Movimiento</th><th>Por</th></tr></thead>
+                <tbody>
+                    {% for movimiento in movimientos %}
+                    <tr>
+                        <td>{{ movimiento.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>{{ movimiento.estudiante.username }}</td>
+                        <td>{{ movimiento.get_accion_display }}</td>
+                        <td>{{ movimiento.realizado_por.username|default:"Sistema" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">Todavía no hay movimientos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </section>
 {% endblock %}

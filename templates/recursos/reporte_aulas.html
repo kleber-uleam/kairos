@@ -17,15 +17,18 @@
             </select>
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario" href="{{ url_csv }}">Exportar CSV</a>
+        </div>
     </div>
-    <p class="ayuda margen-abajo">Ocupación calculada con las sesiones de horarios publicados.</p>
+    <p class="ayuda margen-abajo">Ocupación calculada con las sesiones de horarios publicados, sobre 84 h por semana (07:00–21:00, lunes a sábado).</p>
 
     <div class="tabla-envoltura">
         <table>
             <thead>
                 <tr>
                     <th>Código</th><th>Descripción</th><th class="numero">Cap. efectiva</th>
-                    <th class="numero">Sesiones/sem.</th><th class="numero">Horas ocupadas</th><th>Estado</th>
+                    <th class="numero">Sesiones/sem.</th><th class="numero">Horas ocupadas</th><th class="numero">Ocupación</th><th>Estado</th>
                 </tr>
             </thead>
             <tbody>
@@ -36,10 +39,11 @@
                     <td class="numero">{{ fila.capacidad_efectiva }}</td>
                     <td class="numero">{{ fila.sesiones }}</td>
                     <td class="numero">{{ fila.horas_ocupadas }}</td>
+                    <td class="numero">{{ fila.ocupacion }} %</td>
                     <td>{% if not fila.aula.activa %}<span class="chip">Inactiva</span>{% elif fila.sesiones %}<span class="chip chip--activo">En uso</span>{% else %}<span class="chip chip--disponible">Libre</span>{% endif %}</td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="6">No hay aulas para mostrar.</td></tr>
+                <tr><td colspan="7">No hay aulas para mostrar.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

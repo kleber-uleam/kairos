@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Mi matrícula · Kairós{% endblock %}
+
+{% block contenido %}
+<section class="seccion">
+    <h1>Mi matrícula</h1>
+    {% for item in matriculas %}
+    <article class="tarjeta margen-arriba">
+        <h2 class="tarjeta__titulo">Grupo {{ item.grupo.codigo }} · {{ item.grupo.periodo }}</h2>
+        <p class="texto-muted">Jornada {{ item.grupo.get_jornada_display|lower }} · {{ item.companeros }} compañero(s) · {{ item.grupo.horas_semanales }} h semanales</p>
+        <div class="tabla-envoltura">
+            <table>
+                <thead><tr><th>Código</th><th>Materia</th><th class="numero">Horas</th><th>Modalidad</th></tr></thead>
+                <tbody>
+                    {% for materia in item.materias %}
+                    <tr>
+                        <td>{{ materia.codigo }}</td>
+                        <td>{{ materia.nombre }}</td>
+                        <td class="numero">{{ materia.horas_semanales }}</td>
+                        <td>{{ materia.get_modalidad_display }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">Tu grupo todavía no tiene materias inscritas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+    {% empty %}
+    <p class="texto-muted margen-arriba">Todavía no estás matriculado en ningún grupo. Consulta con la secretaría de tu carrera.</p>
+    {% endfor %}
+</section>
+{% endblock %}

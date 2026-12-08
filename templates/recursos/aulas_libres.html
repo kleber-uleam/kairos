@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Aulas libres · Kairós{% endblock %}
+
+{% block contenido %}
+{% include "recursos/_nav.html" %}
+<section class="seccion">
+    <h1>Buscar aulas libres</h1>
+    <p class="texto-muted">Muestra las aulas activas sin clases en ese día y horario. Si eliges un periodo se revisan todos sus horarios, también los borradores.</p>
+
+    <form method="get" class="tarjeta margen-arriba">
+        <div class="barra-herramientas">
+            {% for campo in form %}
+            <div class="campo{% if campo.errors %} campo--error{% endif %}">
+                <label class="etiqueta" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% for error in campo.errors %}<span class="ayuda" role="alert">{{ error }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        {% for error in form.non_field_errors %}<p class="ayuda" role="alert">{{ error }}</p>{% endfor %}
+        <button type="submit" class="boton boton--primario">Buscar</button>
+    </form>
+
+    {% if aulas is not None %}
+    <div class="tabla-envoltura margen-arriba">
+        <table>
+            <thead><tr><th>Código</th><th>Descripción</th><th>Edificio</th><th class="numero">Cap. efectiva</th></tr></thead>
+            <tbody>
+                {% for aula in aulas %}
+                <tr>
+                    <td><a href="{% url 'recursos:aula_detalle' aula.pk %}">{{ aula.codigo }}</a></td>
+                    <td>{{ aula.describir }}</td>
+                    <td>{{ aula.edificio|default:"—" }}</td>
+                    <td class="numero">{{ aula.capacidad_efectiva }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No hay aulas libres con esas condiciones.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

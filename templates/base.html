@@ -36,6 +36,7 @@
                 <a href="{% url 'usuarios:disponibilidad' %}" class="encabezado__enlace">Disponibilidad</a>
                 {% else %}
                 <a href="{% url 'panel_estudiante' %}" class="encabezado__enlace">Mi horario</a>
+                <a href="{% url 'recursos:mi_matricula' %}" class="encabezado__enlace">Mi matrícula</a>
                 <a href="{% url 'horarios:lista' %}" class="encabezado__enlace">Horarios</a>
                 {% endif %}
             {% endwith %}

@@ -7,6 +7,8 @@
     <div class="barra-herramientas">
         <h1 class="margen-0">Materias</h1>
         <form method="get" class="barra-herramientas__grupo">
+            <label class="sr-solo" for="buscar-materia">Buscar</label>
+            <input class="entrada" id="buscar-materia" type="search" name="q" value="{{ buscar }}" placeholder="Código o nombre">
             <label class="sr-solo" for="filtro-semestre">Semestre</label>
             <input class="entrada" id="filtro-semestre" type="number" min="1" name="semestre" value="{{ semestre|default:'' }}" placeholder="Semestre">
             <button type="submit" class="boton boton--secundario">Filtrar</button>
@@ -23,19 +25,20 @@
             <thead>
                 <tr>
                     <th>Código</th><th>Nombre</th><th class="numero">Semestre</th>
-                    <th class="numero">Horas/sem.</th><th>Modalidad</th><th>Tipo de aula</th>
+                    <th class="numero">Horas/sem.</th><th>Modalidad</th><th>Tipo de aula</th><th class="numero">Docentes</th>
                     <th>Estado</th><th></th>
                 </tr>
             </thead>
             <tbody>
                 {% for materia in materias %}
                 <tr>
-                    <td>{{ materia.codigo }}</td>
+                    <td><a href="{% url 'recursos:materia_detalle' materia.pk %}">{{ materia.codigo }}</a></td>
                     <td>{{ materia.nombre }}</td>
                     <td class="numero">{{ materia.semestre }}</td>
                     <td class="numero">{{ materia.horas_semanales }}</td>
                     <td>{{ materia.get_modalidad_display }}</td>
                     <td>{% if materia.requiere_aula %}{{ materia.get_tipo_aula_display }}{% else %}—{% endif %}</td>
+                    <td class="numero">{{ materia.total_docentes }}</td>
                     <td>{% if materia.activa %}<span class="chip chip--activo">Activa</span>{% else %}<span class="chip">Inactiva</span>{% endif %}</td>
                     <td>
                         {% if user.especializado.rol == "administrador" %}
@@ -50,10 +53,11 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="8">No hay materias registradas.</td></tr>
+                <tr><td colspan="9">No hay materias registradas.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% include "recursos/_paginacion.html" %}
 </section>
 {% endblock %}
