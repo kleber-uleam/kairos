@@ -118,6 +118,10 @@ def _horas(sesiones):
     return round(total, 2)
 
 
+# Horas en que se puede dar clase en la semana: 07:00-21:00, lunes a sábado
+HORAS_SEMANA = 14 * 6
+
+
 @dataclass(frozen=True)
 class FilaReporteAula:
     aula: object
@@ -125,6 +129,11 @@ class FilaReporteAula:
     capacidad_efectiva: int
     sesiones: int
     horas_ocupadas: float
+
+    @property
+    def ocupacion(self):
+        """Porcentaje de la semana en que el aula tiene clases."""
+        return round(self.horas_ocupadas * 100 / HORAS_SEMANA, 1)
 
 
 @dataclass(frozen=True)

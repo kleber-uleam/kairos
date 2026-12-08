@@ -14,6 +14,7 @@ COLUMNAS = {
         ("Capacidad efectiva", lambda f: f.capacidad_efectiva),
         ("Sesiones por semana", lambda f: f.sesiones),
         ("Horas ocupadas", lambda f: f.horas_ocupadas),
+        ("Ocupación % de la semana", lambda f: f.ocupacion),
         ("Activa", lambda f: "Sí" if f.aula.activa else "No"),
     ],
     "materias": [
