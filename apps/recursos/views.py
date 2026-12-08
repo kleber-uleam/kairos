@@ -134,7 +134,8 @@ def aulas_libres_view(request):
         datos = form.cleaned_data
         aulas = selectors.aulas_libres(datos["dia"], datos["hora_inicio"], datos["hora_fin"],
                                        periodo=datos["periodo"] or None,
-                                       tipo=datos["tipo"] or None)
+                                       tipo=datos["tipo"] or None,
+                                       capacidad_minima=datos["capacidad_minima"])
     return render(request, "recursos/aulas_libres.html", {"form": form, "aulas": aulas})
 
 

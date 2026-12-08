@@ -88,7 +88,7 @@ def sesiones_de_aula(aula, periodo=None):
             if s.aula.strip().casefold() == aula.codigo.casefold()]
 
 
-def aulas_libres(dia, inicio, fin, periodo=None, tipo=None):
+def aulas_libres(dia, inicio, fin, periodo=None, tipo=None, capacidad_minima=None):
     """Aulas activas sin sesiones que se crucen con ese día y horario.
 
     Con periodo se revisan todos los horarios del periodo (también borradores,
@@ -100,8 +100,12 @@ def aulas_libres(dia, inicio, fin, periodo=None, tipo=None):
     else:
         sesiones = sesiones.filter(horario__estado=Horario.Estado.PUBLICADO)
     ocupadas = {s.aula.strip().casefold() for s in sesiones}
-    return [aula.especializado() for aula in aulas(tipo=tipo, solo_activas=True)
-            if aula.codigo.casefold() not in ocupadas]
+    libres = [aula.especializado() for aula in aulas(tipo=tipo, solo_activas=True)
+              if aula.codigo.casefold() not in ocupadas]
+    if capacidad_minima:
+        # capacidad_efectiva es polimórfica: en laboratorios cuenta los equipos
+        libres = [aula for aula in libres if aula.capacidad_efectiva() >= capacidad_minima]
+    return libres
 
 
 def _horas(sesiones):

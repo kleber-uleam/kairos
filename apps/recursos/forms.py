@@ -113,6 +113,9 @@ class AulasLibresForm(forms.Form):
                              required=False, label="Tipo")
     periodo = forms.CharField(max_length=20, required=False, label="Periodo",
                               widget=forms.TextInput(attrs={"placeholder": "2026-2"}))
+    capacidad_minima = forms.IntegerField(min_value=1, required=False,
+                                          label="Capacidad mínima",
+                                          help_text="Estudiantes que deben caber")
 
     def clean(self):
         datos = super().clean()
