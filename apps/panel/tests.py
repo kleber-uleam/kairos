@@ -299,3 +299,35 @@ class PeriodoActivoTest(TestCase):
         GrupoEstudiante.objects.create(periodo="2025-3", semestre=1,
                                        paralelo="a", cupo=10)
         self.assertEqual(periodo_activo(), "2025-3")
+
+    def test_el_resumen_del_panel_usa_el_periodo_activo(self):
+        for dia in (1, 2):
+            SesionClase.objects.create(
+                horario=self.publicado, materia="Redes", profesor=self.docente,
+                grupo="6A", aula="A-101", dia=dia,
+                hora_inicio=time(7), hora_fin=time(9))
+        vigente = Horario.objects.create(
+            periodo="2026-2", nombre="Horario 2026-2",
+            estado=Horario.Estado.PUBLICADO)
+        SesionClase.objects.create(
+            horario=vigente, materia="Redes", profesor=self.docente,
+            grupo="6B", aula="A-102", dia=1,
+            hora_inicio=time(7), hora_fin=time(9))
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("panel_administrador"))
+        self.assertEqual(respuesta.context["periodo"], "2026-2")
+        self.assertEqual(respuesta.context["resumen"]["sesiones"], 1)
+        self.assertEqual(respuesta.context["horario"], vigente)
+
+    def test_el_filtro_explicito_del_panel_sigue_mandando(self):
+        SesionClase.objects.create(
+            horario=self.publicado, materia="Redes", profesor=self.docente,
+            grupo="6A", aula="A-101", dia=1,
+            hora_inicio=time(7), hora_fin=time(9))
+        Horario.objects.create(periodo="2026-2", nombre="Horario 2026-2",
+                               estado=Horario.Estado.PUBLICADO)
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("panel_administrador"),
+                                    {"periodo": "2026-1"})
+        self.assertEqual(respuesta.context["periodo"], "2026-1")
+        self.assertEqual(respuesta.context["resumen"]["sesiones"], 1)
