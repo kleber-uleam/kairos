@@ -189,3 +189,92 @@ class VistasTest(Base):
         self.assertEqual(self.poo.horas_semanales, 6)
         self.client.post(reverse("recursos:eliminar_materia", args=[self.poo.pk]))
         self.assertFalse(Materia.objects.exists())
+
+
+class AdminBase(TestCase):
+    """Base con un administrador con sesión iniciada y un docente."""
+
+    def setUp(self):
+        self.admin = Administrador.objects.create_user(username="admin")
+        self.client.force_login(self.admin)
+        self.docente = Docente.objects.create_user(username="profe")
+
+    def publicar_sesion(self, materia="POO", aula="LAB-1", dia=2, inicio=8, fin=10):
+        horario = crear_horario(periodo="2026-2", nombre="Software")
+        agregar_sesion(horario, DatosSesion(materia, self.docente, "3A", aula, dia,
+                                            time(inicio), time(fin)))
+        horario.estado = Horario.Estado.PUBLICADO
+        horario.save()
+        return horario
+
+
+class MateriasAvanzadoTest(AdminBase):
+    def datos(self, **cambios):
+        datos = {"codigo": "POO", "nombre": "POO", "semestre": 3, "horas_semanales": 4,
+                 "modalidad": "presencial", "tipo_aula": "teorica", "activa": "on"}
+        datos.update(cambios)
+        return datos
+
+    def test_asignar_docentes_capacitados(self):
+        self.client.post(reverse("recursos:crear_materia"), self.datos(docentes=[self.docente.pk]))
+        materia = Materia.objects.get(codigo="POO")
+        self.assertTrue(materia.puede_dictarla(self.docente))
+
+    def test_prerrequisitos_directos_e_indirectos(self):
+        p1 = Materia.objects.create(codigo="P1", nombre="Prog 1", semestre=1)
+        p2 = Materia.objects.create(codigo="P2", nombre="Prog 2", semestre=2)
+        p3 = Materia.objects.create(codigo="P3", nombre="Prog 3", semestre=3)
+        p2.prerrequisitos.add(p1)
+        p3.prerrequisitos.add(p2)
+        self.assertEqual(set(p3.todos_los_prerrequisitos()), {p1, p2})
+
+    def test_prerrequisito_que_forma_ciclo_se_rechaza(self):
+        p1 = Materia.objects.create(codigo="P1", nombre="Prog 1", semestre=1)
+        p2 = Materia.objects.create(codigo="P2", nombre="Prog 2", semestre=2)
+        p2.prerrequisitos.add(p1)
+        respuesta = self.client.post(reverse("recursos:editar_materia", args=[p1.pk]),
+                                     self.datos(codigo="P1", semestre=1, prerrequisitos=[p2.pk]))
+        self.assertContains(respuesta, "se formaría un ciclo")
+        self.assertFalse(p1.prerrequisitos.exists())
+
+    def test_prerrequisito_debe_ser_de_semestre_anterior(self):
+        otra = Materia.objects.create(codigo="X", nombre="X", semestre=3)
+        nueva = Materia(codigo="Y", nombre="Y", semestre=3)
+        with self.assertRaises(ValidationError):
+            nueva.validar_prerrequisitos([otra])
+
+    def test_codigo_normalizado_y_sin_repetidos(self):
+        materia = Materia.objects.create(codigo="  poo 301 ", nombre="POO", semestre=3)
+        self.assertEqual(materia.codigo, "POO-301")
+        respuesta = self.client.post(reverse("recursos:crear_materia"), self.datos(codigo="poo-301"))
+        self.assertContains(respuesta, "Ya existe un registro con el código POO-301")
+
+    def test_materia_virtual_no_pide_laboratorio(self):
+        respuesta = self.client.post(reverse("recursos:crear_materia"),
+                                     self.datos(modalidad="virtual", tipo_aula="laboratorio"))
+        self.assertContains(respuesta, "debe ser presencial")
+
+    def test_buscar_por_codigo_o_nombre(self):
+        Materia.objects.create(codigo="POO-301", nombre="Programación OO", semestre=3)
+        Materia.objects.create(codigo="BD-302", nombre="Bases de Datos", semestre=3)
+        respuesta = self.client.get(reverse("recursos:materias"), {"q": "program"})
+        self.assertContains(respuesta, "POO-301")
+        self.assertNotContains(respuesta, "BD-302")
+
+    def test_detalle_de_materia(self):
+        previa = Materia.objects.create(codigo="P1", nombre="Prog 1", semestre=1)
+        materia = Materia.objects.create(codigo="P2", nombre="Prog 2", semestre=2)
+        materia.prerrequisitos.add(previa)
+        materia.docentes.add(self.docente)
+        grupo = GrupoEstudiante.objects.create(periodo="2026-2", semestre=2, paralelo="A")
+        grupo.materias.add(materia)
+        respuesta = self.client.get(reverse("recursos:materia_detalle", args=[materia.pk]))
+        for texto in ("profe", "P1 - Prog 1", "2A"):
+            self.assertContains(respuesta, texto)
+
+    def test_paginacion_conserva_filtros(self):
+        for i in range(25):
+            Materia.objects.create(codigo=f"M{i:02d}", nombre=f"Materia {i:02d}", semestre=1)
+        respuesta = self.client.get(reverse("recursos:materias"), {"semestre": 1})
+        self.assertContains(respuesta, "Página 1 de 2")
+        self.assertContains(respuesta, "semestre=1&pagina=2")
