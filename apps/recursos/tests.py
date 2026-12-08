@@ -8,6 +8,7 @@ from apps.horarios.models import Horario
 from apps.horarios.services import DatosSesion, agregar_sesion, crear_horario
 from apps.usuarios.models import Administrador, Docente, Estudiante
 
+from . import selectors
 from .facade import recursos
 from .interfaces import EspacioFisico, GestionaMatricula
 from .models import (Aula, AulaLaboratorio, AulaTeorica, GrupoEstudiante,
@@ -278,3 +279,73 @@ class MateriasAvanzadoTest(AdminBase):
         respuesta = self.client.get(reverse("recursos:materias"), {"semestre": 1})
         self.assertContains(respuesta, "Página 1 de 2")
         self.assertContains(respuesta, "semestre=1&pagina=2")
+
+
+class AulasYGruposAvanzadoTest(AdminBase):
+    def test_laboratorio_sin_equipos_no_se_crea(self):
+        respuesta = self.client.post(reverse("recursos:crear_aula", args=["laboratorio"]),
+                                     {"codigo": "LAB-9", "capacidad": 30, "numero_equipos": 0,
+                                      "activa": "on"})
+        self.assertContains(respuesta, "al menos 1 equipo")
+        self.assertFalse(Aula.objects.exists())
+
+    def test_activar_y_desactivar_aula(self):
+        aula = AulaTeorica.objects.create(codigo="A1")
+        self.client.post(reverse("recursos:alternar_aula", args=[aula.pk]))
+        aula.refresh_from_db()
+        self.assertFalse(aula.activa)
+        self.client.post(reverse("recursos:alternar_aula", args=[aula.pk]))
+        aula.refresh_from_db()
+        self.assertTrue(aula.activa)
+
+    def test_detalle_de_aula_muestra_su_ocupacion(self):
+        aula = AulaLaboratorio.objects.create(codigo="LAB-1", numero_equipos=25)
+        self.publicar_sesion()
+        respuesta = self.client.get(reverse("recursos:aula_detalle", args=[aula.pk]))
+        self.assertContains(respuesta, "rejilla-semanal")
+        self.assertContains(respuesta, "1 sesión")
+
+    def test_aulas_libres_excluye_ocupadas_e_inactivas(self):
+        AulaLaboratorio.objects.create(codigo="LAB-1", numero_equipos=25)
+        AulaTeorica.objects.create(codigo="B-204")
+        AulaTeorica.objects.create(codigo="B-999", activa=False)
+        self.publicar_sesion()
+        libres = selectors.aulas_libres(2, time(9), time(11))
+        self.assertEqual([a.codigo for a in libres], ["B-204"])
+        self.assertIn("LAB-1", [a.codigo for a in selectors.aulas_libres(2, time(10), time(12))])
+
+    def test_aulas_libres_por_capacidad_minima(self):
+        AulaLaboratorio.objects.create(codigo="LAB-2", capacidad=40, numero_equipos=20)
+        AulaTeorica.objects.create(codigo="B-1", capacidad=35)
+        libres = selectors.aulas_libres(1, time(7), time(9), capacidad_minima=30)
+        self.assertEqual([a.codigo for a in libres], ["B-1"])
+
+    def test_cupo_no_baja_de_los_inscritos(self):
+        grupo = GrupoEstudiante.objects.create(periodo="2026-2", semestre=3, paralelo="A", cupo=5)
+        for nombre in ("e1", "e2", "e3"):
+            grupo.integrar(Estudiante.objects.create_user(username=nombre, semestre=3))
+        respuesta = self.client.post(reverse("recursos:editar_grupo", args=[grupo.pk]), {
+            "periodo": "2026-2", "semestre": 3, "paralelo": "A", "jornada": "matutina",
+            "cupo": 2})
+        self.assertContains(respuesta, "ya tiene 3 estudiantes")
+
+    def test_copiar_grupos_a_otro_periodo(self):
+        materia = Materia.objects.create(codigo="POO", nombre="POO", semestre=3)
+        grupo = GrupoEstudiante.objects.create(periodo="2026-2", semestre=3, paralelo="A", cupo=30)
+        grupo.materias.add(materia)
+        grupo.integrar(Estudiante.objects.create_user(username="x", semestre=3))
+        creados, omitidos = recursos.copiar_grupos("2026-2", "2027-1")
+        nuevo = GrupoEstudiante.objects.get(periodo="2027-1")
+        self.assertEqual((creados, omitidos), (1, 0))
+        self.assertEqual((nuevo.cupo, list(nuevo.materias.all()), nuevo.numero_estudiantes()),
+                         (30, [materia], 0))
+        self.assertEqual(recursos.copiar_grupos("2026-2", "2027-1"), (0, 1))
+
+    def test_acciones_masivas_del_admin(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_superuser("root", "r@r.ec", "x"))
+        a = AulaTeorica.objects.create(codigo="A1")
+        b = AulaTeorica.objects.create(codigo="A2")
+        self.client.post("/admin/recursos/aulateorica/",
+                         {"action": "desactivar", "_selected_action": [a.pk, b.pk]})
+        self.assertEqual(AulaTeorica.objects.filter(activa=False).count(), 2)
