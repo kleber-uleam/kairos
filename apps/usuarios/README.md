@@ -8,7 +8,7 @@ del docente.
 | Quién | Qué puede hacer | Ruta |
 |---|---|---|
 | Cualquiera | Crear cuenta de estudiante | `/usuarios/registro/` |
-| Cualquiera | Iniciar sesión (usuario o correo institucional) | `/usuarios/login/` |
+| Cualquiera | Iniciar sesión con usuario o correo y contraseña | `/usuarios/login/` |
 | Cualquiera | Recuperar la contraseña por correo | `/usuarios/recuperar/` |
 | Usuario con sesión | Ver y editar su perfil, cambiar contraseña | `/usuarios/perfil/` |
 | Docente | Declarar, editar y eliminar franjas; ver horas por semana; cambiar su estado | `/usuarios/disponibilidad/` |
@@ -31,7 +31,7 @@ del docente.
 | Patrón | Dónde | Para qué |
 |---|---|---|
 | **Abstract Factory** | `patrones/fabrica_usuarios/` | Cada rol crea su familia de productos: usuario, permisos y panel inicial |
-| **Strategy** (autenticación) | `patrones/autenticacion/` | Iniciar sesión con usuario y contraseña o con correo institucional |
+| **Strategy** (autenticación) | `patrones/autenticacion/` | Resolver si el identificador es un usuario o un correo antes de validar la contraseña |
 | **Strategy** (permisos) | `services/permisos/` | Cada rol define su conjunto de permisos |
 | **State** (cuenta) | `services/estados/` | Pendiente, activa, suspendida o bloqueada: cada estado decide si se puede entrar y a qué estados se puede pasar |
 | **State** (disponibilidad) | `services/disponibilidad/` | Disponible, no disponible o en licencia |

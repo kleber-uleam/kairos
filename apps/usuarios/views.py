@@ -43,7 +43,6 @@ def login_view(request):
             usuario = AccesoFacade().iniciar_sesion(
                 form.cleaned_data["identificador"],
                 form.cleaned_data["password"],
-                metodo=form.cleaned_data["metodo"],
                 request=request,
             )
         except AccesoError as error:

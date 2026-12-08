@@ -6,9 +6,10 @@ from django.urls import reverse
 
 from apps.recursos.models import (AulaLaboratorio, AulaTeorica, GrupoEstudiante,
                                   Materia, TipoAula)
-from apps.usuarios.models import Administrador, Docente, Estudiante
+from apps.usuarios.models import Administrador, Docente, Estudiante, Usuario
 
 from .facade import horarios
+from .forms import SesionClaseForm
 from .models import Horario, SesionClase
 from .patrones.estado_horario import estado_de
 from .patrones.mediador_sesion import MediadorSesion
@@ -184,6 +185,49 @@ class MediadorTest(TestCase):
         self.horario.save()
         with self.assertRaises(ValidationError):
             MediadorSesion().mover(self.sesion, dia=2)
+
+
+class FormularioSesionTest(TestCase):
+    """Una sesión solo puede quedar a cargo de un docente activo."""
+
+    def setUp(self):
+        self.docente = Docente.objects.create_user(
+            username="doc", estado=Usuario.Estado.ACTIVA)
+        self.docente_pendiente = Docente.objects.create_user(username="doc.pendiente")
+        self.estudiante = Estudiante.objects.create_user(username="est")
+        self.horario = Horario.objects.create(periodo="2026-2", nombre="Borrador")
+
+    def datos(self, profesor):
+        return {"materia": "Redes", "profesor": profesor.pk, "grupo": "6A",
+                "aula": "A-101", "dia": 1,
+                "hora_inicio": "07:00", "hora_fin": "09:00"}
+
+    def test_el_campo_profesor_solo_ofrece_docentes_activos(self):
+        opciones = list(SesionClaseForm().fields["profesor"].queryset)
+        self.assertEqual(opciones, [self.docente])
+
+    def test_formulario_rechaza_un_estudiante_como_profesor(self):
+        form = SesionClaseForm(data=self.datos(self.estudiante))
+        self.assertFalse(form.is_valid())
+        self.assertIn("profesor", form.errors)
+
+    def test_la_vista_no_guarda_una_sesion_sin_docente(self):
+        self.client.force_login(Administrador.objects.create_user(username="admin"))
+        respuesta = self.client.post(
+            reverse("horarios:agregar_sesion", args=[self.horario.pk]),
+            self.datos(self.estudiante))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(self.horario.sesiones.exists())
+
+    def test_el_mediador_exige_un_docente_al_mover(self):
+        sesion = SesionClase.objects.create(
+            horario=self.horario, materia="Redes", profesor=self.estudiante,
+            grupo="6A", aula="A-101", dia=1,
+            hora_inicio=time(7), hora_fin=time(9))
+        with self.assertRaises(ValidationError) as error:
+            MediadorSesion().mover(sesion, dia=2)
+        self.assertIn("docente", " ".join(error.exception.messages).lower())
+        self.assertEqual(SesionClase.objects.get(pk=sesion.pk).dia, 1)
 
 
 class EstadoHorarioTest(TestCase):

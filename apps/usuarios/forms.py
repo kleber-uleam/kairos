@@ -39,17 +39,10 @@ class RegistroForm(forms.Form):
 
 
 class LoginForm(forms.Form):
-    """Identificador y contraseña; el método elige la estrategia de acceso."""
-
-    METODOS = [
-        ("password", "Usuario y contraseña"),
-        ("institucional", "Correo institucional"),
-    ]
+    """Identificador y contraseña: sirve el nombre de usuario o el correo."""
 
     identificador = forms.CharField(label="Usuario o correo")
     password = forms.CharField(widget=forms.PasswordInput, label="Contraseña")
-    metodo = forms.ChoiceField(choices=METODOS, initial="password",
-                               label="Método de acceso")
 
 
 class PerfilForm(forms.ModelForm):

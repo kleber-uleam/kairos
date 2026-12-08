@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError
 
 from apps.conflictos.services import DetectorConflictos
 from apps.recursos.models import Aula, GrupoEstudiante, Materia
+from apps.usuarios.models import Docente
 
 from ..models import SesionClase
 from ..services import DatosSesion
@@ -94,6 +95,8 @@ class MediadorSesion:
 
     def docente_cubre(self, profesor, dia, inicio, fin) -> bool:
         docente = profesor.especializado()
+        if not isinstance(docente, Docente):
+            return False
         return any(franja.dia == dia
                    and franja.hora_inicio <= inicio
                    and fin <= franja.hora_fin
@@ -103,6 +106,9 @@ class MediadorSesion:
 
     def _validar_disponibilidad(self, profesor, dia, inicio, fin):
         profesor = profesor.especializado()
+        if not isinstance(profesor, Docente):
+            raise ValidationError(
+                "La sesión debe tener asignado un docente.")
         franjas = list(profesor.disponibilidades.all())
         if not franjas:
             # Sin datos no significa "no disponible": se permite programar.
