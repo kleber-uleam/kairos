@@ -28,6 +28,9 @@ class RecursosFacade:
     def retirar(self, grupo, estudiante):
         return services.retirar(grupo, estudiante)
 
+    def copiar_grupos(self, periodo_origen, periodo_destino):
+        return services.copiar_grupos(periodo_origen, periodo_destino)
+
     def inscribir_grupo(self, grupo, materias):
         return services.inscribir_grupo(grupo, materias)
 

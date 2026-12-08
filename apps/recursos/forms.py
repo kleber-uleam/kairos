@@ -123,3 +123,16 @@ class AulasLibresForm(forms.Form):
         if inicio and fin and inicio >= fin:
             raise forms.ValidationError("La hora de fin debe ser mayor que la de inicio.")
         return datos
+
+
+class CopiarGruposForm(forms.Form):
+    origen = forms.ChoiceField(label="Copiar desde el periodo")
+    destino = forms.CharField(max_length=20, label="Al periodo",
+                              widget=forms.TextInput(attrs={"placeholder": "2027-1"}))
+
+    def __init__(self, *args, periodos=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["origen"].choices = [(p, p) for p in periodos]
+
+    def clean_destino(self):
+        return self.cleaned_data["destino"].strip()

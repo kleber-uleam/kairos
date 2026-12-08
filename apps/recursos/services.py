@@ -4,6 +4,8 @@ from django.db.models import Q
 
 from apps.horarios.models import SesionClase
 
+from .models import GrupoEstudiante
+
 from .patrones.fabrica_aulas import (  # noqa: F401
     CLASES_AULA,
     clase_aula,
@@ -87,3 +89,30 @@ def desinscribir_grupo(grupo, materia):
     grupo.materias.remove(materia)
     return grupo
 
+
+
+@transaction.atomic
+def copiar_grupos(periodo_origen, periodo_destino):
+    """Crea en el periodo destino los mismos paralelos (con sus materias).
+
+    No copia estudiantes: la matrícula se hace de nuevo cada periodo.
+    Los paralelos que ya existen en el destino se saltan.
+    Devuelve (creados, omitidos).
+    """
+    if periodo_origen == periodo_destino:
+        raise ValidationError("El periodo destino debe ser distinto del origen.")
+    origen = GrupoEstudiante.objects.filter(periodo=periodo_origen).prefetch_related("materias")
+    if not origen.exists():
+        raise ValidationError(f"No hay grupos en el periodo {periodo_origen}.")
+    creados, omitidos = 0, 0
+    for grupo in origen:
+        nuevo, es_nuevo = GrupoEstudiante.objects.get_or_create(
+            periodo=periodo_destino, semestre=grupo.semestre, paralelo=grupo.paralelo,
+            defaults={"jornada": grupo.jornada, "cupo": grupo.cupo},
+        )
+        if not es_nuevo:
+            omitidos += 1
+            continue
+        nuevo.materias.set(grupo.materias.filter(activa=True))
+        creados += 1
+    return creados, omitidos

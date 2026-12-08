@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
@@ -13,7 +14,7 @@ from . import selectors
 from apps.horarios.presentacion import matriz
 
 from .facade import recursos
-from .forms import (FORMULARIOS_AULA, AulasLibresForm, GrupoEstudianteForm, InscribirGrupoForm,
+from .forms import (FORMULARIOS_AULA, AulasLibresForm, CopiarGruposForm, GrupoEstudianteForm, InscribirGrupoForm,
                     IntegrarEstudianteForm, MateriaForm)
 from .models import Aula, GrupoEstudiante, Materia, TipoAula
 
@@ -212,6 +213,26 @@ def crear_grupo_view(request):
     return _formulario(request, GrupoEstudianteForm(request.POST or None),
                        titulo="Nuevo grupo", volver="recursos:grupos",
                        exito="Grupo {objeto} creado.")
+
+
+@rol_requerido("administrador")
+def copiar_grupos_view(request):
+    form = CopiarGruposForm(request.POST or None, periodos=list(selectors.periodos()))
+    if request.method == "POST" and form.is_valid():
+        try:
+            creados, omitidos = recursos.copiar_grupos(form.cleaned_data["origen"],
+                                                       form.cleaned_data["destino"])
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            mensaje = f"{creados} grupo(s) copiados a {form.cleaned_data['destino']}."
+            if omitidos:
+                mensaje += f" {omitidos} ya existían y se dejaron igual."
+            messages.success(request, mensaje)
+            return redirect(f"{reverse('recursos:grupos')}?periodo={form.cleaned_data['destino']}")
+    return render(request, "recursos/formulario.html", {
+        "form": form, "titulo": "Copiar grupos a otro periodo", "volver": "recursos:grupos",
+    })
 
 
 @rol_requerido("administrador")

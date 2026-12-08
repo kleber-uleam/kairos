@@ -26,6 +26,7 @@ urlpatterns = [
 
     # Grupos
     path("grupos/", views.grupos_view, name="grupos"),
+    path("grupos/copiar/", views.copiar_grupos_view, name="copiar_grupos"),
     path("grupos/crear/", views.crear_grupo_view, name="crear_grupo"),
     path("grupos/<int:pk>/", views.detalle_grupo_view, name="grupo_detalle"),
     path("grupos/<int:pk>/editar/", views.editar_grupo_view, name="editar_grupo"),
