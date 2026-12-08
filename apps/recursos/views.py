@@ -119,8 +119,11 @@ def eliminar_materia_view(request, pk):
 @login_required
 def aulas_view(request):
     tipo = request.GET.get("tipo") or None
+    pagina, consulta = _paginar(request, selectors.aulas(tipo=tipo))
     return render(request, "recursos/aulas.html", {
-        "aulas": [a.especializado() for a in selectors.aulas(tipo=tipo)],
+        "aulas": [a.especializado() for a in pagina],
+        "pagina": pagina,
+        "consulta": consulta,
         "tipo": tipo,
         "tipos": TipoAula.choices,
     })
