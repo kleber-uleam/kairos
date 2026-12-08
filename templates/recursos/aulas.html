@@ -17,6 +17,7 @@
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
         <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            <a class="boton boton--secundario" href="{% url 'recursos:aulas_libres' %}">Buscar aulas libres</a>
             <a class="boton boton--primario" href="{% url 'recursos:crear_aula' 'teorica' %}">Nueva aula teórica</a>
             <a class="boton boton--primario" href="{% url 'recursos:crear_aula' 'laboratorio' %}">Nuevo laboratorio</a>
         </div>

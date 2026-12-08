@@ -17,6 +17,7 @@ urlpatterns = [
 
     # Aulas
     path("aulas/", views.aulas_view, name="aulas"),
+    path("aulas/libres/", views.aulas_libres_view, name="aulas_libres"),
     path("aulas/<int:pk>/", views.detalle_aula_view, name="aula_detalle"),
     path("aulas/crear/<str:tipo>/", views.crear_aula_view, name="crear_aula"),
     path("aulas/<int:pk>/editar/", views.editar_aula_view, name="editar_aula"),

@@ -88,6 +88,22 @@ def sesiones_de_aula(aula, periodo=None):
             if s.aula.strip().casefold() == aula.codigo.casefold()]
 
 
+def aulas_libres(dia, inicio, fin, periodo=None, tipo=None):
+    """Aulas activas sin sesiones que se crucen con ese día y horario.
+
+    Con periodo se revisan todos los horarios del periodo (también borradores,
+    porque se usa al planificar); sin periodo, solo los publicados.
+    """
+    sesiones = SesionClase.objects.filter(dia=dia, hora_inicio__lt=fin, hora_fin__gt=inicio)
+    if periodo:
+        sesiones = sesiones.filter(horario__periodo=periodo)
+    else:
+        sesiones = sesiones.filter(horario__estado=Horario.Estado.PUBLICADO)
+    ocupadas = {s.aula.strip().casefold() for s in sesiones}
+    return [aula.especializado() for aula in aulas(tipo=tipo, solo_activas=True)
+            if aula.codigo.casefold() not in ocupadas]
+
+
 def _horas(sesiones):
     """Suma la duración de una lista de sesiones, en horas."""
     total = 0

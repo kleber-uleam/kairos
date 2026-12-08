@@ -13,7 +13,7 @@ from . import selectors
 from apps.horarios.presentacion import matriz
 
 from .facade import recursos
-from .forms import (FORMULARIOS_AULA, GrupoEstudianteForm, InscribirGrupoForm,
+from .forms import (FORMULARIOS_AULA, AulasLibresForm, GrupoEstudianteForm, InscribirGrupoForm,
                     IntegrarEstudianteForm, MateriaForm)
 from .models import Aula, GrupoEstudiante, Materia, TipoAula
 
@@ -124,6 +124,18 @@ def aulas_view(request):
         "tipo": tipo,
         "tipos": TipoAula.choices,
     })
+
+
+@login_required
+def aulas_libres_view(request):
+    form = AulasLibresForm(request.GET or None)
+    aulas = None
+    if form.is_valid():
+        datos = form.cleaned_data
+        aulas = selectors.aulas_libres(datos["dia"], datos["hora_inicio"], datos["hora_fin"],
+                                       periodo=datos["periodo"] or None,
+                                       tipo=datos["tipo"] or None)
+    return render(request, "recursos/aulas_libres.html", {"form": form, "aulas": aulas})
 
 
 @login_required

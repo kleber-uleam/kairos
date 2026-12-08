@@ -100,3 +100,23 @@ class InscribirGrupoForm(forms.Form):
         super().__init__(*args, **kwargs)
         if disponibles is not None:
             self.fields["materias"].queryset = disponibles
+
+
+class AulasLibresForm(forms.Form):
+    DIAS = [(1, "Lunes"), (2, "Martes"), (3, "Miércoles"), (4, "Jueves"),
+            (5, "Viernes"), (6, "Sábado")]
+
+    dia = forms.TypedChoiceField(choices=DIAS, coerce=int, label="Día")
+    hora_inicio = forms.TimeField(label="Desde", widget=forms.TimeInput(attrs={"type": "time"}))
+    hora_fin = forms.TimeField(label="Hasta", widget=forms.TimeInput(attrs={"type": "time"}))
+    tipo = forms.ChoiceField(choices=[("", "Cualquier tipo")] + list(TipoAula.choices),
+                             required=False, label="Tipo")
+    periodo = forms.CharField(max_length=20, required=False, label="Periodo",
+                              widget=forms.TextInput(attrs={"placeholder": "2026-2"}))
+
+    def clean(self):
+        datos = super().clean()
+        inicio, fin = datos.get("hora_inicio"), datos.get("hora_fin")
+        if inicio and fin and inicio >= fin:
+            raise forms.ValidationError("La hora de fin debe ser mayor que la de inicio.")
+        return datos
