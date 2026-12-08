@@ -252,3 +252,23 @@ def resumen():
         "grupos": GrupoEstudiante.objects.count(),
     }
 
+
+
+
+def avisos():
+    """Cosas que conviene revisar antes de armar horarios, como (clave, texto)."""
+    lista = []
+    sin_materias = GrupoEstudiante.objects.filter(materias__isnull=True).count()
+    if sin_materias:
+        lista.append(("grupos_sin_materias", f"{sin_materias} grupo(s) sin materias inscritas."))
+    sin_docente = Materia.objects.filter(activa=True, docentes__isnull=True).count()
+    if sin_docente:
+        lista.append(("materias_sin_docente",
+                      f"{sin_docente} materia(s) activas sin docente capacitado."))
+    inactivas = Aula.objects.filter(activa=False).count()
+    if inactivas:
+        lista.append(("aulas_inactivas", f"{inactivas} aula(s) desactivadas."))
+    llenos = sum(1 for g in grupos() if g.cupo and g.total_estudiantes >= g.cupo)
+    if llenos:
+        lista.append(("grupos_llenos", f"{llenos} grupo(s) con el cupo lleno."))
+    return lista

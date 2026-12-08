@@ -58,9 +58,25 @@ def _paginar(request, consulta):
     return pagina, parametros.urlencode()
 
 
+def _url_aviso(clave):
+    """A dónde lleva cada aviso de la portada."""
+    if clave == "materias_sin_docente":
+        return reverse("recursos:reporte", args=["materias"]) + "?sin_docente=1"
+    destinos = {"grupos_sin_materias": "recursos:grupos",
+                "aulas_inactivas": "recursos:aulas",
+                "grupos_llenos": "recursos:grupos"}
+    return reverse(destinos[clave])
+
+
 @login_required
 def inicio_view(request):
-    return render(request, "recursos/inicio.html", {"resumen": selectors.resumen()})
+    avisos = []
+    if getattr(request.user, "rol", "") == "administrador":
+        avisos = [(texto, _url_aviso(clave)) for clave, texto in selectors.avisos()]
+    return render(request, "recursos/inicio.html", {
+        "resumen": selectors.resumen(),
+        "avisos": avisos,
+    })
 
 
 # --------------------------------------------------------------------------

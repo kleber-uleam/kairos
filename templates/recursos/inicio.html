@@ -9,6 +9,13 @@
         <p class="texto-muted">Materias, aulas y grupos que se usan para armar los horarios.</p>
     </div>
 
+    {% for texto, url in avisos %}
+    <div class="aviso aviso--error margen-abajo" role="status">
+        <span class="aviso__icono" aria-hidden="true">!</span>
+        <span>{{ texto }} <a href="{{ url }}">Revisar</a></span>
+    </div>
+    {% endfor %}
+
     <div class="rejilla">
         <a class="tarjeta-metrica col-4" href="{% url 'recursos:materias' %}">
             <span class="tarjeta-metrica__etiqueta">Materias activas</span>
