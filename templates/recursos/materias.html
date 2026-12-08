@@ -11,9 +11,11 @@
             <input class="entrada" id="filtro-semestre" type="number" min="1" name="semestre" value="{{ semestre|default:'' }}" placeholder="Semestre">
             <button type="submit" class="boton boton--secundario">Filtrar</button>
         </form>
+        {% if user.especializado.rol == "administrador" %}
         <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
             <a class="boton boton--primario" href="{% url 'recursos:crear_materia' %}">Nueva materia</a>
         </div>
+        {% endif %}
     </div>
 
     <div class="tabla-envoltura">
@@ -36,6 +38,7 @@
                     <td>{% if materia.requiere_aula %}{{ materia.get_tipo_aula_display }}{% else %}—{% endif %}</td>
                     <td>{% if materia.activa %}<span class="chip chip--activo">Activa</span>{% else %}<span class="chip">Inactiva</span>{% endif %}</td>
                     <td>
+                        {% if user.especializado.rol == "administrador" %}
                         <div class="grupo-botones">
                             <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:editar_materia' materia.pk %}">Editar</a>
                             <form method="post" action="{% url 'recursos:eliminar_materia' materia.pk %}" data-confirmar="¿Eliminar la materia {{ materia.codigo }}?">
@@ -43,6 +46,7 @@
                                 <button type="submit" class="boton boton--peligro boton--pequeno">Eliminar</button>
                             </form>
                         </div>
+                        {% endif %}
                     </td>
                 </tr>
                 {% empty %}

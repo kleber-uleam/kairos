@@ -1328,6 +1328,10 @@ th.numero,
 
 .sr-solo {
     position: absolute;
+    /* Sin left/top el elemento se ubica en su posición estática y, dentro de
+       una tabla, alarga el área de desplazamiento de la página en móvil. */
+    left: 0;
+    top: 0;
     width: 1px;
     height: 1px;
     padding: 0;
@@ -1336,6 +1340,24 @@ th.numero,
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+}
+
+/* El enlace "saltar al contenido" debe verse al recibir el foco */
+.sr-solo:focus,
+.sr-solo:focus-visible {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .separador {

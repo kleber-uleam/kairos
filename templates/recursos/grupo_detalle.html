@@ -17,6 +17,7 @@
         <article class="tarjeta col-4 col-6">
             <h2 class="tarjeta__titulo">Estudiantes</h2>
 
+            {% if user.especializado.rol == "administrador" %}
             {% if form_integrar.fields.estudiante.queryset.exists %}
             <form method="post" action="{% url 'recursos:integrar' grupo.pk %}" class="barra-herramientas margen-abajo">
                 {% csrf_token %}
@@ -26,6 +27,7 @@
             </form>
             {% else %}
             <p class="ayuda">No hay estudiantes de semestre {{ grupo.semestre }} sin grupo en este periodo.</p>
+            {% endif %}
             {% endif %}
 
             <div class="tabla-envoltura">
@@ -37,10 +39,12 @@
                             <td>{{ estudiante.username }}</td>
                             <td>{{ estudiante.get_full_name|default:"—" }}</td>
                             <td>
+                                {% if user.especializado.rol == "administrador" %}
                                 <form method="post" action="{% url 'recursos:retirar' grupo.pk estudiante.pk %}" data-confirmar="¿Retirar a {{ estudiante.username }} del grupo?">
                                     {% csrf_token %}
                                     <button type="submit" class="boton boton--peligro boton--pequeno">Retirar</button>
                                 </form>
+                                {% endif %}
                             </td>
                         </tr>
                         {% empty %}
@@ -54,6 +58,7 @@
         <article class="tarjeta col-4 col-6">
             <h2 class="tarjeta__titulo">Materias inscritas</h2>
 
+            {% if user.especializado.rol == "administrador" %}
             {% if form_inscribir.fields.materias.queryset.exists %}
             <form method="post" action="{% url 'recursos:inscribir_grupo' grupo.pk %}" class="margen-abajo">
                 {% csrf_token %}
@@ -66,6 +71,7 @@
             {% else %}
             <p class="ayuda">No hay más materias activas de semestre {{ grupo.semestre }} para inscribir.</p>
             {% endif %}
+            {% endif %}
 
             <div class="tabla-envoltura">
                 <table>
@@ -77,10 +83,12 @@
                             <td>{{ materia.nombre }}</td>
                             <td class="numero">{{ materia.horas_semanales }}</td>
                             <td>
+                                {% if user.especializado.rol == "administrador" %}
                                 <form method="post" action="{% url 'recursos:desinscribir_grupo' grupo.pk materia.pk %}" data-confirmar="¿Quitar {{ materia.codigo }} del grupo?">
                                     {% csrf_token %}
                                     <button type="submit" class="boton boton--peligro boton--pequeno">Quitar</button>
                                 </form>
+                                {% endif %}
                             </td>
                         </tr>
                         {% empty %}

@@ -2,59 +2,80 @@
 {% block titulo %}{{ horario.nombre }} · Kairós{% endblock %}
 
 {% block contenido %}
-<h1>{{ horario.nombre }}</h1>
-<p>Periodo: {{ horario.periodo }} |
-   Modalidad: {{ horario.get_modalidad_display }} |
-   Estado: <strong>{{ horario.get_estado_display }}</strong></p>
+<section class="seccion">
+    <div class="barra-herramientas">
+        <div>
+            <h1 class="margen-0">{{ horario.nombre }}</h1>
+            <p class="texto-muted margen-0">
+                Periodo {{ horario.periodo }} · {{ horario.get_modalidad_display }} ·
+                Estado <strong>{{ horario.get_estado_display }}</strong>
+            </p>
+        </div>
+        <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
+            {% if horario.estado == "publicado" %}
+            <a class="boton boton--secundario boton--pequeno" href="{% url 'horarios:exportar' horario.pk %}?formato=csv">CSV</a>
+            <a class="boton boton--secundario boton--pequeno" href="{% url 'horarios:exportar' horario.pk %}?formato=json">JSON</a>
+            <a class="boton boton--secundario boton--pequeno" href="{% url 'horarios:exportar' horario.pk %}?formato=txt">Texto</a>
+            {% endif %}
+            <a class="boton boton--fantasma boton--pequeno" href="{% url 'horarios:rejilla' horario.pk %}">Ver rejilla</a>
+            <a class="boton boton--fantasma boton--pequeno" href="{% url 'horarios:lista' %}">Volver a horarios</a>
+        </div>
+    </div>
 
-{% if horario.estado == "publicado" %}
-<p>Descargar:
-    <a href="{% url 'horarios:exportar' horario.pk %}?formato=csv">CSV</a> ·
-    <a href="{% url 'horarios:exportar' horario.pk %}?formato=json">JSON</a> ·
-    <a href="{% url 'horarios:exportar' horario.pk %}?formato=txt">Texto</a>
-</p>
-{% endif %}
+    {% if user.especializado.rol == "administrador" %}
+    <div class="grupo-botones margen-arriba">
+        {% if horario.estado == "borrador" %}
+        <a class="boton boton--primario" href="{% url 'horarios:agregar_sesion' horario.pk %}">+ Agregar sesión</a>
+        <form method="post" action="{% url 'horarios:publicar' horario.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="boton boton--secundario">Publicar horario</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'conflictos:revisar' horario.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="boton boton--secundario">Revisar conflictos</button>
+        </form>
+    </div>
+    {% endif %}
 
-{% if horario.estado == "borrador" %}
-    <p><a href="{% url 'horarios:agregar_sesion' horario.pk %}">+ Agregar sesión</a></p>
-{% endif %}
-
-<table>
-    <thead>
-        <tr>
-            <th>Materia</th><th>Profesor</th><th>Grupo</th><th>Aula</th>
-            <th>Día</th><th>Inicio</th><th>Fin</th><th></th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for sesion in sesiones %}
-        <tr>
-            <td>{{ sesion.materia }}</td>
-            <td>{{ sesion.profesor }}</td>
-            <td>{{ sesion.grupo }}</td>
-            <td>{{ sesion.aula }}</td>
-            <td>{{ sesion.get_dia_display }}</td>
-            <td>{{ sesion.hora_inicio|time:"H:i" }}</td>
-            <td>{{ sesion.hora_fin|time:"H:i" }}</td>
-            <td>
-                {% if horario.estado == "borrador" %}
-                <form method="post" action="{% url 'horarios:quitar_sesion' sesion.pk %}">
-                    {% csrf_token %}
-                    <button type="submit">Quitar</button>
-                </form>
-                {% endif %}
-            </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="8">Aún no hay sesiones.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
-
-{% if horario.estado == "borrador" %}
-<form method="post" action="{% url 'horarios:publicar' horario.pk %}">
-    {% csrf_token %}
-    <button type="submit">Publicar horario</button>
-</form>
-{% endif %}
+    <div class="tabla-envoltura margen-arriba">
+        <table>
+            <thead>
+                <tr>
+                    <th>Materia</th><th>Profesor</th><th>Grupo</th><th>Aula</th>
+                    <th>Día</th><th>Inicio</th><th>Fin</th>
+                    {% if user.especializado.rol == "administrador" %}<th><span class="sr-solo">Acciones</span></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for sesion in sesiones %}
+                <tr>
+                    <td>{{ sesion.materia }}</td>
+                    <td>{{ sesion.profesor }}</td>
+                    <td>{{ sesion.grupo }}</td>
+                    <td>{{ sesion.aula }}</td>
+                    <td>{{ sesion.get_dia_display }}</td>
+                    <td>{{ sesion.hora_inicio|time:"H:i" }}</td>
+                    <td>{{ sesion.hora_fin|time:"H:i" }}</td>
+                    {% if user.especializado.rol == "administrador" %}
+                    <td>
+                        {% if horario.estado == "borrador" %}
+                        <div class="grupo-botones">
+                            <a class="boton boton--fantasma boton--pequeno" href="{% url 'horarios:mover_sesion' sesion.pk %}">Mover</a>
+                            <form method="post" action="{% url 'horarios:quitar_sesion' sesion.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="boton boton--peligro boton--pequeno">Quitar</button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="8">Aún no hay sesiones.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

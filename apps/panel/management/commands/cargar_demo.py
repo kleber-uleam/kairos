@@ -21,6 +21,7 @@ from apps.recursos.services import crear_aula, inscribir_grupo, integrar
 from apps.usuarios.builders.disponibilidad import DisponibilidadDirector
 from apps.usuarios.factories import obtener_factory
 from apps.usuarios.models import DisponibilidadDocente, Estudiante, Usuario
+from apps.usuarios.services.estados import estado_de
 
 PERIODO = "2026-1"
 PASSWORD = "kairos2026"
@@ -137,12 +138,20 @@ def _hora(valor):
     return time.fromisoformat(valor)
 
 
+def activar(cuenta):
+    """Las cuentas nacen pendientes: sin activarlas nadie puede iniciar sesión."""
+    if cuenta.estado == Usuario.Estado.PENDIENTE:
+        estado_de(cuenta).cambiar_a(cuenta, Usuario.Estado.ACTIVA,
+                                    motivo="Cuenta de demostración")
+    return cuenta
+
+
 def usuario(rol, datos, password, **extra):
     """Crea la cuenta con su fábrica si aún no existe (clave: username)."""
     existente = Usuario.objects.filter(username=datos["username"]).first()
     if existente is not None:
-        return existente.especializado()
-    return obtener_factory(rol).crear_usuario(datos["username"], password, **extra)
+        return activar(existente.especializado())
+    return activar(obtener_factory(rol).crear_usuario(datos["username"], password, **extra))
 
 
 def sembrar_admin(password):

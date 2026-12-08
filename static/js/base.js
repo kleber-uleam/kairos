@@ -435,7 +435,13 @@ function iniciarConfirmaciones() {
         formulario.dataset.confirmado = "true";
 
         if (typeof formulario.requestSubmit === "function") {
-            formulario.requestSubmit();
+            // El evento submit sigue en curso y el navegador ignora un envío
+            // anidado; se reprograma para el siguiente turno del bucle.
+            window.setTimeout(function () {
+                if (formulario.dataset.confirmado === "true") {
+                    formulario.requestSubmit();
+                }
+            }, 0);
         } else {
             formulario.submit();
         }

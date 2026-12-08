@@ -5,9 +5,11 @@
         <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:aulas' %}">Aulas</a>
         <a class="boton boton--fantasma boton--pequeno" href="{% url 'recursos:grupos' %}">Grupos</a>
     </div>
+    {% if user.especializado.rol == "administrador" %}
     <div class="barra-herramientas__grupo barra-herramientas__grupo--fin">
         <a class="boton boton--secundario boton--pequeno" href="{% url 'recursos:reporte' 'aulas' %}">Reporte de aulas</a>
         <a class="boton boton--secundario boton--pequeno" href="{% url 'recursos:reporte' 'materias' %}">Reporte de materias</a>
         <a class="boton boton--secundario boton--pequeno" href="{% url 'recursos:reporte' 'grupos' %}">Reporte de grupos</a>
     </div>
+    {% endif %}
 </nav>
