@@ -99,6 +99,10 @@ class Materia(models.Model):
             raise ValidationError(
                 {"horas_semanales": "La materia necesita al menos 1 hora semanal."}
             )
+        if self.modalidad == Modalidad.VIRTUAL and self.tipo_aula == TipoAula.LABORATORIO:
+            raise ValidationError({"tipo_aula": (
+                "Una materia virtual no usa aula física; si necesita laboratorio "
+                "debe ser presencial.")})
 
     def __str__(self):
         return f"{self.codigo} - {self.nombre}"
